@@ -1,0 +1,55 @@
+name: Sürüm
+
+# main'e gelen her commit'te: testler, Windows programı, yeni sürüm numarası ve indirilebilir zip.
+# Numarayı araclar/surum.mjs git geçmişinden bulur; elle bir şey yazmak gerekmez.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'web/sayfa/**', '.github/workflows/sayfa.yml']
+  workflow_dispatch:
+
+# Aynı anda tek sürüm; arka arkaya gelen commit'ler sıradaki sürümde toplanır.
+concurrency:
+  group: surum
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  surum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Sürüm numarası
+        run: |
+          node --test araclar/surum.test.mjs
+          SURUM=$(node araclar/surum.mjs)
+          echo "SURUM=$SURUM" >> "$GITHUB_ENV"
+          node araclar/surum.mjs --notlar > "$RUNNER_TEMP/notlar.md"
+          echo "Ağ Haritası $SURUM" >> "$GITHUB_STEP_SUMMARY"
+      - name: Programı derle
+        run: |
+          (cd web && npm ci)
+          sh araclar/paketle.sh
+      - name: Testler
+        run: |
+          (cd web && npm test)
+          dotnet test tests/AgHaritasi.Tests
+      - name: Sürümü yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$SURUM" > /dev/null 2>&1; then echo "v$SURUM zaten var"; exit 0; fi
+          gh release create "v$SURUM" "yayin/AgHaritasi-$SURUM-win-x64.zip" --target "$GITHUB_SHA" --title "Ağ Haritası $SURUM" --notes-file "$RUNNER_TEMP/notlar.md"

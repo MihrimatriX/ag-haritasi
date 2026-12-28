@@ -151,7 +151,7 @@ public class OkuyucuTestleri
     [InlineData("RE450", "TP-Link", DeviceKind.AccessPoint)]
     [InlineData("iPad", null, DeviceKind.Tablet)]
     [InlineData("Galaxy-S24", null, DeviceKind.Phone)]
-    [InlineData("LAPTOP-AFU", null, DeviceKind.Computer)]
+    [InlineData("LAPTOP-7QK2", null, DeviceKind.Computer)]
     [InlineData("DiskStation", "Synology", DeviceKind.Storage)]
     [InlineData(null, "Espressif", DeviceKind.SmartHome)]
     [InlineData(null, "Zyxel", DeviceKind.Unknown)]

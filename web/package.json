@@ -1,11 +1,12 @@
 {
   "name": "ag-haritasi-arayuz",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && vite build --config vite.katil.config.ts",
+    "sayfa": "tsc --noEmit && vite build --config vite.sayfa.config.ts",
     "test": "node --test --experimental-strip-types testler/*.test.ts"
   },
   "dependencies": {

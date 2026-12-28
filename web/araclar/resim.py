@@ -7,7 +7,7 @@ logging.getLogger('weasyprint').addHandler(logging.StreamHandler()) if 'gunluk' 
 girdi, cikti, W, HH, *k = sys.argv[1:] + ['1240', '900'][len(sys.argv) - 3:] if len(sys.argv) < 5 else sys.argv[1:]
 koyu = 'koyu' in k
 kok = pathlib.Path(__file__).resolve().parent.parent
-css = (kok / 'src/ui/stil.css').read_text()
+css = (kok / 'src/ui/renk.css').read_text() + (kok / 'src/ui/stil.css').read_text().replace("@import './renk.css';", '')
 def degisken(blok): return dict(re.findall(r'(--[\w]+):\s*([^;]+);', blok))
 acik = degisken(css[:css.index('@media')]); kv = {**acik, **degisken(css[css.index('@media'):css.index('* { box-sizing')])}
 v = kv if koyu else acik
@@ -39,16 +39,20 @@ for g in d.xpath('//*[contains(concat(" ",@class," ")," hat ")]'):
         if p.tag == 'path': p.set('fill', 'none'); p.set('stroke', v['--yuzey'] if 'akis' in (p.get('class') or '') else renk)
         else: p.set('fill', v['--murekkep'])
         if 'akis' in (p.get('class') or ''): p.set('stroke-dasharray', '10 18')
-        if 'soluk' in s: p.set('opacity', '0.18')
-for p in d.xpath('//*[@class="lejant"]//path'): p.set('stroke', v['--bilinmez']); p.set('fill', 'none')
+        if 'soluk' in s: p.set('opacity', '0.2')
+for p in d.xpath('//*[contains(@class,"lejant")]//path[@stroke-width]'): p.set('stroke', v['--bilinmez']); p.set('fill', 'none')
+for p in d.xpath('//*[@class="iz"]/path'):
+    c = p.get('class'); p.set('fill', v['--secim'] if c == 'dolgu' else 'none'); p.set('stroke', {'taban': v['--cizgi'], 'cizgi': v['--murekkep']}.get(c, 'none')); p.set('stroke-width', '2' if c == 'cizgi' else '1')
 for x in d.xpath('//svg[@fill="currentColor" or @stroke="currentColor"]'):
-    koyuda = x.xpath('ancestor::*[contains(@class,"ana-dugme") or contains(concat(" ",@class," ")," modem ")]')
-    for n in ('fill', 'stroke'):
-        if x.get(n) == 'currentColor': x.set(n, v['--dugmeYazi'] if koyuda else v['--murekkep'])
+    ic = lambda s: x.xpath(f'ancestor-or-self::*[contains(concat(" ",@class," ")," {s} ")]')
+    renk = v['--igne'] if ic('igne') else v['--modemYazi'] if ic('modem') else v['--dugmeYazi'] if ic('ana-dugme') else v['--ikincil'] if ic('hizi') or ic('lejant') else v['--murekkep']
+    for y in [x, *x.iter()]:
+        for n in ('fill', 'stroke'):
+            if y.get(n) == 'currentColor': y.set(n, renk)
 for b in d.xpath('//select'):
     sec = b.xpath('.//option[@selected]') or b.xpath('.//option')
     s = H.fromstring('<span class="secim"></span>'); s.text = (sec[0].text_content() if sec else '') + '  ▾'; s.set('class', 'secim'); b.getparent().replace(b, s)
-ek = f"@page{{size:{W}px 1800px;margin:0;background:{v['--zemin']}}} .secim{{display:inline-flex;align-items:center;border:1px solid {v['--cizgi']};border-radius:8px;padding:0 10px;min-height:34px;font-weight:600}} .panel .secim{{display:flex;margin-top:4px;color:{v['--murekkep']}}} button svg,.kutu svg{{color:inherit}}"
+ek = f"@page{{size:{W}px {int(HH) * 3}px;margin:0;background:{v['--zemin']}}} .uygulama{{height:{HH}px}} .ortu,.bildirimKap{{height:{HH}px;bottom:auto}} .yakinlik .simge{{display:block;line-height:34px;text-align:center}} .yakinlik svg{{vertical-align:middle}} .secim{{display:inline-flex;align-items:center;border:1px solid {v['--cizgi']};border-radius:8px;padding:0 10px;min-height:34px;font-weight:600}} .panel .secim{{display:flex;margin-top:4px;color:{v['--murekkep']}}} button svg{{color:inherit}} .detay .kucuk,.olcum > button,.ipucu .kucuk{{display:inline-block;width:max-content;line-height:30px}} .olcum > button svg{{vertical-align:-3px;margin-right:6px}} .durak .bag{{text-align:left}}"
 with tempfile.TemporaryDirectory() as t:
     from weasyprint.text.fonts import FontConfiguration
     fc = FontConfiguration()

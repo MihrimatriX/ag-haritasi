@@ -20,6 +20,8 @@ public static class Web
             k.Limits.MinResponseDataRate = null;
             k.Listen(IPAddress.Any, port);
         });
+        // Katılmış telefon ve bilgisayarların açık bağlantısı kapanışı bekletmesin (varsayılan 30 sn).
+        b.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(2));
         var app = b.Build();
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
         app.Use((ctx, next) =>

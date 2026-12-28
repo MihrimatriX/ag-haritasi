@@ -7,6 +7,6 @@ AGHARITASI_GUNLUK=1 ns masaustu MASAUSTU "$P" --penceresiz > $D/merkez.log 2>&1
 for i in $(seq 50); do U=$(grep -o 'http://127.*' $D/merkez.log | head -1); [ -n "$U" ] && break; sleep .1; done
 echo "$U" > $D/adres
 PORT=$(echo "$U" | sed 's/.*:\([0-9]*\)\/.*/\1/')
-AGHARITASI_PENCERESIZ=1 ns laptop LAPTOP-AFU $D/laptop.sh "$P" --katil http://192.168.1.10:$PORT > $D/laptop.log 2>&1
+AGHARITASI_PENCERESIZ=1 ns laptop LAPTOP-7QK2 $D/laptop.sh "$P" --katil http://192.168.1.10:$PORT > $D/laptop.log 2>&1
 for t in telefon tablet; do ns $t $t node "$B/sayfa.mjs" http://192.168.1.10:$PORT $t > $D/$t.log 2>&1; done
 cat $D/adres

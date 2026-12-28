@@ -17,7 +17,8 @@ public sealed partial class HubCore
 
     private readonly LinkedList<Pair> _plan = new();
     private readonly SemaphoreSlim _work = new(0);
-    private readonly HashSet<Pair> _measured = [];
+    /// <summary>Bu oturumda ölçülen çiftler ve en son hangi yöntemle ölçüldükleri.</summary>
+    private readonly Dictionary<Pair, MeasureMethod> _measured = [];
     private CancellationTokenSource? _testCts;
     private TestView? _current;
     private volatile bool _testing;
@@ -45,8 +46,11 @@ public sealed partial class HubCore
         return list;
     }
 
-    private void PlanMissing() => Plan(p => !_measured.Contains(p) && !_measured.Contains(new(p.B, p.A)));
+    private void PlanMissing() => Plan(p => !(_measured.TryGetValue(p, out var had) || _measured.TryGetValue(new(p.B, p.A), out had)) || Better(p, had));
     private void PlanAll() => Plan(_ => true);
+
+    /// <summary>Çift artık daha doğru bir yöntemle ölçülebiliyor mu? Ping ölçümü sürerken telefon katılmış olabilir.</summary>
+    private bool Better(Pair p, MeasureMethod had) => Route(p.A, p.B) is { } now && now.Method < had;
 
     private void Plan(Func<Pair, bool> want)
     {
@@ -54,7 +58,7 @@ public sealed partial class HubCore
         {
             if (_plan.Count == 0 && !_testing) _done = 0;
             foreach (var p in AllPairs().Where(want))
-                if (!_plan.Contains(p) && !(_current is { } c && c.FromId == p.A && c.ToId == p.B)) { _plan.AddLast(p); _work.Release(); }
+                if (!_plan.Contains(p) && !(_current is { } c && (new Pair(c.FromId, c.ToId) == p || new Pair(c.ToId, c.FromId) == p) && !Better(p, c.Method))) { _plan.AddLast(p); _work.Release(); }
             ScheduleRepeat();
         }
         Changed();
@@ -109,7 +113,7 @@ public sealed partial class HubCore
                     var m = await MeasureAsync(from, to, target, method, _testCts.Token);
                     lock (_lock)
                     {
-                        _measured.Add(pair);
+                        _measured[pair] = route.Value.Method;
                         _done++;
                         _file.Measurements.Add(m);
                         // Her çiftin son ölçümleri kalır; dosya büyümez.
@@ -123,7 +127,7 @@ public sealed partial class HubCore
                     Store.Note("ölçüm", e);
                     lock (_lock)
                     {
-                        _measured.Add(pair);
+                        _measured[pair] = route.Value.Method;
                         _done++;
                         _file.Measurements.Add(new Measurement { Id = Guid.NewGuid().ToString("N")[..12], FromId = pair.A, ToId = pair.B, Method = route.Value.Method, At = DateTimeOffset.Now, Error = "Ölçüm tamamlanamadı" });
                     }

@@ -11,6 +11,7 @@ Ev ağındaki cihazları bulan, neye bağlı olduklarını gösteren ve hızlar�
 | `src/AgHaritasi.Core` | Tarama, cihaz tanıma, bağlantı ağacı, modem okuyucuları, ölçüm yöntemleri |
 | `src/AgHaritasi.App` | ASP.NET Core sunucusu (merkez), öteki bilgisayarlarda çalışan katılımcı, Windows'a özgü işler |
 | `web` | React + TypeScript arayüz ve telefonların açtığı katılma sayfası; programa gömülür |
+| `web/sayfa` | GitHub sayfası: tanıtım ve programın gerçek arayüzüyle çalışan örnek |
 | `tests` | C# testleri; arayüz testleri `web/testler` içinde |
 | `benzetim` | Linux ağ ad alanlarıyla kurulan 11 cihazlı sanal ev ağı (root ister) |
 
@@ -25,6 +26,26 @@ dotnet publish src/AgHaritasi.App -c Release -r win-x64 -p:PublishSingleFile=tru
 ```
 
 `-p:PublishSingleFile=true` şart: tek dosya, kırpma ve sıkıştırma ona bağlı. Dağıtım zip'i için `araclar/paketle.sh` (Linux).
+
+## Sürümler
+
+`main`'e gelen her commit yeni bir sürüm çıkarır (`.github/workflows/surum.yml`): numarayı bulur, programı derler, testleri çalıştırır, zip'i GitHub sürümlerine koyar. Numara elle yazılmaz; `araclar/surum.mjs` son sürümden sonraki commit başlıklarına bakar:
+
+| Commit başlığı | Artan | Örnek |
+|---|---|---|
+| `büyük: …` ya da `BREAKING CHANGE` | ilk sayı | 1.4.2 → 2.0.0 |
+| `yeni: …` ya da `feat: …` | orta sayı | 1.4.2 → 1.5.0 |
+| başka her şey | son sayı | 1.4.2 → 1.4.3 |
+
+Yalnızca belge ya da GitHub sayfası değişmişse sürüm çıkmaz. Arka arkaya gelen commit'ler tek sürümde toplanabilir.
+
+## GitHub sayfası
+
+```sh
+cd web && npm run sayfa   # web/sayfa-cikti
+```
+
+Sayfadaki sayıların hepsi `web/sayfa/ornek-ev.json` kaydından gelir. Kayıt sanal ağda `benzetim/kaydet.mjs` ile alınır. `.github/workflows/sayfa.yml` sayfayı ancak depoda Pages açıksa yayınlar (Settings > Pages > Source: GitHub Actions). Pages, ücretsiz GitHub hesabında yalnızca herkese açık depolarda çalışır.
 
 ## Yeni modem eklemek
 

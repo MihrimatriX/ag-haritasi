@@ -1,4 +1,5 @@
-import { adi, hizYaz, hizi, olculebilir } from './bilgi.ts'
+import { adi, hizYaz, hizi, olculebilir, turu } from './bilgi.ts'
+import { TurIkon } from './ikon.tsx'
 import type { Durum } from './tip.ts'
 
 /** Hızın tek renkli beş kademesi; eşikler günlük işlere göre seçildi (4K yayın ~25, gigabit hat ~900). */
@@ -24,7 +25,7 @@ export function Tablo({ durum, olc, katil }: { durum: Durum; olc: (a: string, b:
         <tbody>
           {satirlar.map(c => (
             <tr key={c.id}>
-              <th scope="row">{adi(c)}</th>
+              <th scope="row"><span className="cihazAdi"><TurIkon tur={turu(c)} ad={adi(c)} size={19} />{adi(c)}</span></th>
               {uclar.map(u => {
                 if (u.id === c.id) return <td key={u.id} className="ayni" aria-label="Aynı cihaz" />
                 const h = hizi(durum, c.id, u.id)

@@ -14,7 +14,7 @@ namespace AgHaritasi.App.Hub;
 /// <summary>Uygulamanın durumu: ağ, cihazlar, bağlantılar, katılanlar. Arayüz buradan çıkan tek görüntüyü çizer.</summary>
 public sealed partial class HubCore : IAsyncDisposable
 {
-    public const string Version = "1.0.0";
+    public static readonly string Version = typeof(HubCore).Assembly.GetName().Version!.ToString(3);
     private static readonly TimeSpan RescanEvery = TimeSpan.FromMinutes(10);
 
     private readonly Lock _lock = new();
@@ -189,7 +189,7 @@ public sealed partial class HubCore : IAsyncDisposable
             peer.DeviceId = device.Id;
             _peers.RemoveAll(p => p is RemotePeer && p.DeviceId == device.Id && p.Hello.Kind == PeerKind.Browser && peer.Program);
             _peers.Add(peer);
-            _measured.RemoveWhere(p => p.A == device.Id || p.B == device.Id); // artık daha iyi bir yöntemle ölçülebilir
+            foreach (var p in _measured.Keys.Where(p => p.A == device.Id || p.B == device.Id).ToList()) _measured.Remove(p); // yeniden katılınca yeniden ölçülür
             _file = _file with { Known = [.. _devices.Where(d => !d.IsSelf)] };
         }
         Save();
