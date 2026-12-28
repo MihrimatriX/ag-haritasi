@@ -44,17 +44,21 @@ Kaldırmak için programı ve o klasörü sil. "İzin ver"e bastıysan Windows g
 "Ag Haritasi" kuralını da kaldır.
 
 NE DENENDİ
+- Gerçek bir ev, Windows 11, Wi-Fi'dan bağlı bilgisayar: program kendi penceresinde açıldı, 5 cihaz
+  buldu, 4 hattı ölçtü. Bu sayılar başka bir araçla karşılaştırılmadı.
 - 11 cihazlı, hat hızları bilinen sanal bir ev ağı. Program ve telefon sayfası ölçümleri bağımsız
   bir araçla (iperf3) yüzde 6 içinde tuttu. İki telefon arası ölçüm yüzde 27'ye kadar düşük
   çıkabildi, bu yüzden "en az" diye gösterilir.
-- Bu zip'teki Windows programı, Windows'u taklit eden bir ortamda (Wine) aynı sanal ağda: 11 cihazı
+- Windows programı, Windows'u taklit eden bir ortamda (Wine) aynı sanal ağda: 11 cihazı
   buldu, 13 hattı ölçtü, ikinci bilgisayar olarak katıldı, modem parolasını şifreli sakladı.
 - 76 otomatik test.
 
 NE DENENMEDİ
-- Gerçek Windows: uygulama penceresi, güvenlik duvarı izni, Wi-Fi bilgisinin okunması.
-- Gerçek bir modem. Keenetic taklit bir modemle denendi, FRITZ!Box yalnızca örnek yanıtlarla.
-- Gerçek telefon ve gerçek tarayıcı.
+- Gerçek Windows'ta güvenlik duvarı izni ("İzin ver").
+- Gerçek Windows'ta Wi-Fi ağının adı, bandı ve sinyali. Denemede Windows konum izni kapalıydı,
+  yalnızca bağlantı hızı okunabildi.
+- Gerçek bir modemden okuma. Keenetic taklit bir modemle denendi, FRITZ!Box yalnızca örnek yanıtlarla.
+- Gerçek bir telefonun ya da ikinci bir bilgisayarın ölçüme katılması.
 
 SORUN ÇIKARSA
 - Az cihaz görünüyorsa: "Yeniden tara". Uyuyan telefonlar ekranı açılınca görünür.
