@@ -157,6 +157,25 @@ public class OkuyucuTestleri
     [InlineData(null, "Zyxel", DeviceKind.Unknown)]
     public void Cihaz_turu(string? ad, string? uretici, DeviceKind tur) => Assert.Equal(tur, Classifier.KindOf(new Hints(), uretici, false, false, ad, 64).Kind);
 
+    [Theory]
+    [InlineData("192.168.1.103", null)]
+    [InlineData("192.168.1.103.lan", null)]
+    [InlineData("salon-tv.lan", "salon-tv")]
+    [InlineData("Galaxy-S24.local", "Galaxy-S24")]
+    [InlineData("3dprinter.home", "3dprinter")]
+    public void Adres_ad_sayilmaz(string gelen, string? beklenen) => Assert.Equal(beklenen, Discovery.HostOf(gelen));
+
+    [Fact]
+    public void Ise_yaramayan_ad_yerine_model_kalir()
+    {
+        var h = new Hints { UpnpName = "UPNP IGD", DnsName = "hgw", UpnpMaker = "ZTE", UpnpModel = "H3600P V9.0" };
+        Assert.Null(Classifier.NameOf(h).Name);
+        Assert.Equal("ZTE H3600P V9.0", Classifier.ModelOf(h));
+        Assert.Null(Classifier.NameOf(new Hints { MdnsName = "0E4872000000" }).Name);
+        Assert.Equal("Salon TV", Classifier.NameOf(new Hints { UpnpName = "Salon TV" }).Name);
+        Assert.Equal("EPSON-L3250", Classifier.NameOf(new Hints { DnsName = "unknown", MdnsName = "EPSON-L3250" }).Name);
+    }
+
     [Fact]
     public void Dns_iletisi_gidip_gelir_bozuk_ileti_dusurmez()
     {

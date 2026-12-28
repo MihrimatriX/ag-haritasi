@@ -10,12 +10,12 @@ public static partial class Classifier
     {
         (string?, string)[] order =
         [
-            (h.UpnpName, "UPnP"), (Useful(h.DnsName), "modem"), (Useful(h.MdnsName), "mDNS"), (h.NetBiosName, "NetBIOS"),
+            (h.UpnpName is { } u && Generic().IsMatch(u.Trim()) ? null : h.UpnpName, "UPnP"), (Useful(h.DnsName), "modem"), (Useful(h.MdnsName), "mDNS"), (h.NetBiosName, "NetBIOS"),
         ];
         foreach (var (n, s) in order) if (!string.IsNullOrWhiteSpace(n)) return (Trim(n), s);
         return (null, null);
 
-        static string? Useful(string? n) => n is null || IpLike().IsMatch(n) || n.Equals("localhost", StringComparison.OrdinalIgnoreCase) || n is "unknown" or "*" ? null : n;
+        static string? Useful(string? n) => n is null || IpLike().IsMatch(n) || Nameless().IsMatch(n) || n is "*" ? null : n;
         static string Trim(string n) => n.Length > 48 ? n[..48] : n;
     }
 
@@ -58,6 +58,10 @@ public static partial class Classifier
     }
 
     [GeneratedRegex(@"^\d+[-.]\d+[-.]\d+[-.]\d+$|^ip-|^host-\d")] private static partial Regex IpLike();
+    /// <summary>Ad yerine donanım adresi ya da her evde aynı olan genel ad.</summary>
+    [GeneratedRegex(@"^([0-9a-f]{2}[-_:]?){6}$|^(localhost|unknown|_?gateway|hgw|router|homerouter|modem)$", RegexOptions.IgnoreCase)] private static partial Regex Nameless();
+    /// <summary>Cihazı değil UPnP görevini anlatan adlar; modeli ya da üreticisi daha çok şey söyler.</summary>
+    [GeneratedRegex(@"^(upnp[ _-]?)?(igd|internet ?gateway ?device|wan ?(connection ?)?device|root ?device|media ?renderer)([ _:-]?v?\d+)?$", RegexOptions.IgnoreCase)] private static partial Regex Generic();
     [GeneratedRegex(@"repeater|extender|tekrarlay|access ?point|\bmesh\b|\bdeco\b|\borbi\b|\beero\b|\bRE\d{3}\b|\bTL-WA\d|FRITZ!?Repeater|\bAir ?4\d{3}\b|\bbuddy\b", RegexOptions.IgnoreCase)] private static partial Regex AccessPoint();
     [GeneratedRegex(@"laserjet|officejet|deskjet|ecotank|pixma|printer|yaz[ıi]c[ıi]|\bMFC-|\bDCP-|\bEPSON", RegexOptions.IgnoreCase)] private static partial Regex Printer();
     [GeneratedRegex(@"playstation|\bPS[345]\b|xbox|nintendo|steam ?deck", RegexOptions.IgnoreCase)] private static partial Regex Console();

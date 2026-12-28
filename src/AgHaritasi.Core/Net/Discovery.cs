@@ -119,9 +119,10 @@ public static partial class Discovery
         }
     }
 
-    private static string? HostOf(string? n)
+    /// <summary>Tam addan cihazın kısa adı. Bazı modemler adını bilmedikleri cihaz için adresin kendisini döndürür; o bir ad değildir.</summary>
+    internal static string? HostOf(string? n)
     {
-        if (string.IsNullOrEmpty(n)) return null;
+        if (string.IsNullOrEmpty(n) || Address().IsMatch(n)) return null;
         var host = n.EndsWith(".local", StringComparison.OrdinalIgnoreCase) ? n[..^6] : n.Split('.')[0];
         return host.Length is 0 or > 63 || Uuid().IsMatch(host) ? null : host;
     }
@@ -311,4 +312,5 @@ public static partial class Discovery
     [GeneratedRegex(@"(_[A-Za-z0-9\-]+)\._(?:tcp|udp)(?:\.|$)")] private static partial Regex ServiceName();
     [GeneratedRegex(@"<title[^>]*>([^<]{1,120})", RegexOptions.IgnoreCase)] private static partial Regex Title();
     [GeneratedRegex(@"^[0-9a-f]{8}-[0-9a-f]{4}-|^[0-9a-f]{32}$", RegexOptions.IgnoreCase)] private static partial Regex Uuid();
+    [GeneratedRegex(@"^\d{1,3}(\.\d{1,3}){3}(\.|$)")] private static partial Regex Address();
 }
