@@ -91,20 +91,21 @@ public class HizTestleri
     [Fact]
     public async Task Tcp_akisi_olculur()
     {
+        var ct = TestContext.Current.CancellationToken;
         await using var server = new SpeedServer();
         var token = Guid.NewGuid();
         server.Expect(token, 2);
-        var wait = server.WaitAsync(token, 2, TimeSpan.FromSeconds(5), default);
+        var wait = server.WaitAsync(token, 2, TimeSpan.FromSeconds(5), ct);
         await Assert.ThrowsAnyAsync<Exception>(async () =>
         {
-            var yabanci = await SpeedServer.ConnectAsync(new IPEndPoint(IPAddress.Loopback, server.Port), null, Guid.NewGuid(), 1, TimeSpan.FromSeconds(2), default);
-            if (await yabanci[0].ReceiveAsync(new byte[1]) == 0) throw new IOException("kapatıldı");
+            var yabanci = await SpeedServer.ConnectAsync(new IPEndPoint(IPAddress.Loopback, server.Port), null, Guid.NewGuid(), 1, TimeSpan.FromSeconds(2), ct);
+            if (await yabanci[0].ReceiveAsync(new byte[1], ct) == 0) throw new IOException("kapatıldı");
         });
-        var ends = await SpeedServer.ConnectAsync(new IPEndPoint(IPAddress.Loopback, server.Port), null, token, 2, TimeSpan.FromSeconds(3), default);
+        var ends = await SpeedServer.ConnectAsync(new IPEndPoint(IPAddress.Loopback, server.Port), null, token, 2, TimeSpan.FromSeconds(3), ct);
         var other = await wait;
         Assert.NotNull(other);
-        var send = Flow.SendAsync(ends, 0.6, default);
-        var r = await Flow.ReceiveAsync(other, 0.6, null, default);
+        var send = Flow.SendAsync(ends, 0.6, ct);
+        var r = await Flow.ReceiveAsync(other, 0.6, null, ct);
         Flow.Close(ends); Flow.Close(other);
         try { await send; } catch (Exception e) when (e is System.Net.Sockets.SocketException or ObjectDisposedException) { }
         Assert.NotNull(r);
