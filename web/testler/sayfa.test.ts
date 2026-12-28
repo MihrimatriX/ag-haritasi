@@ -60,6 +60,8 @@ test('sayfadaki bütün boşlukları kayıt doldurur, kalınlıklar orantılıd�
   assert.equal(satirlar.length, parca.borular!.split('<li').length - 1)
   for (const [, dis, ic, hiz, bildirilen] of satirlar) {
     assert.ok(Math.abs(+dis! / +bildirilen! - 0.09) < 0.001)
-    assert.ok(Math.abs(+ic! / +hiz!.replace('.', '').replace(',', '.') - 0.09) < 0.001)
+    // Yazılan hız yuvarlanmıştır (15,4 yerine 15); kalınlık ondan en çok yuvarlama payı kadar ayrılır.
+    const yazilan = +hiz!.replace(',', '.'), pay = hiz!.includes(',') ? 0.05 : 0.5
+    assert.ok(Math.abs(+ic! - yazilan * 0.09) <= pay * 0.09 + 0.006, `${hiz} Mbps, ${ic} px`)
   }
 })
