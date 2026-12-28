@@ -1,0 +1,18 @@
+# Güncellemeler ayda bir, her tür için tek istekte toplanır. Güvenlik açıkları beklemeden ayrı istek açar.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: [/web, /benzetim]
+    schedule: { interval: monthly }
+    commit-message: { prefix: bakım }
+    groups: { npm: { patterns: ['*'] } }
+  - package-ecosystem: nuget
+    directories: [/src/AgHaritasi.App, /tests/AgHaritasi.Tests]
+    schedule: { interval: monthly }
+    commit-message: { prefix: bakım }
+    groups: { nuget: { patterns: ['*'] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    commit-message: { prefix: bakım }
+    groups: { actions: { patterns: ['*'] } }

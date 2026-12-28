@@ -24,9 +24,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: web/package-lock.json
       - uses: actions/setup-dotnet@v6
@@ -46,7 +47,7 @@ jobs:
       - name: Testler
         run: |
           (cd web && npm test)
-          dotnet test tests/AgHaritasi.Tests
+          dotnet test --project tests/AgHaritasi.Tests
       - name: Sürümü yayınla
         env:
           GH_TOKEN: ${{ github.token }}
