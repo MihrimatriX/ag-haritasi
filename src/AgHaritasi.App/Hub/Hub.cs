@@ -14,7 +14,7 @@ namespace AgHaritasi.App.Hub;
 /// <summary>Uygulamanın durumu: ağ, cihazlar, bağlantılar, katılanlar. Arayüz buradan çıkan tek görüntüyü çizer.</summary>
 public sealed partial class HubCore : IAsyncDisposable
 {
-    public const string Version = "1.0.0";
+    public static readonly string Version = typeof(HubCore).Assembly.GetName().Version!.ToString(3);
     private static readonly TimeSpan RescanEvery = TimeSpan.FromMinutes(10);
 
     private readonly Lock _lock = new();

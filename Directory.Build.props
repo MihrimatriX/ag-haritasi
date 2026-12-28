@@ -6,7 +6,8 @@
     <LangVersion>latest</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <Version>1.0.0</Version>
+    <!-- Gerçek sürüm git geçmişinden gelir (araclar/surum.mjs); bu yalnızca yerel derlemeler için. -->
+    <Version>1.1.0</Version>
     <Product>Ağ Haritası</Product>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
