@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple'
 import { XIcon } from '@phosphor-icons/react/dist/csr/X'
-import { adi, hizi, KUTULAR, msYaz, olculebilir, once, oranYaz, ortamAdi, ortamBelirsiz, ortamSinifi, tahmin, tekYer, TURLER, turu, YONTEMLER } from './bilgi.ts'
+import { adi, hizi, hizYaz, kartAdi, KUTULAR, msYaz, olculebilir, once, oranYaz, ortamAdi, ortamBelirsiz, ortamRengi, ortamSinifi, tahmin, tekYer, TURLER, turu, YONTEMLER } from './bilgi.ts'
+import { Cizim } from './cizim.tsx'
 import { kalinlik } from './duzen.ts'
 import { Hizi } from './Harita.tsx'
 import { TurIkon } from './ikon.tsx'
-import type { Cihaz, Durum, Kesinlik, Komut, Olcum, Ortam, Tur } from './tip.ts'
+import type { Cihaz, Durum, Hat, Kesinlik, Komut, Olcum, Ortam, Tur } from './tip.ts'
 
 const KESIN: Record<Kesinlik, string> = { None: 'bilinmiyor', Guess: 'tahmin', Strong: 'güçlü kanıt var', Certain: 'kesin', Manual: 'sen belirttin' }
 
@@ -17,11 +18,11 @@ export function Detay({ durum, cihaz: c, yolla, sec, kapat, katil }: { durum: Du
 
   return (
     <aside className="detay" aria-label={`${adi(c)} ayrıntıları`}>
-      <header>
-        <TurIkon tur={turu(c)} ad={adi(c)} size={34} kalin />
-        <AdDuzenle key={c.id} c={c} yolla={yolla} />
+      <div className="vitrin" style={{ '--vurgu': ortamRengi(hat?.medium, hat?.band) } as React.CSSProperties}>
+        <Cizim tur={turu(c)} ad={adi(c)} boy={102} />
         <button type="button" className="simge" onClick={kapat} aria-label="Ayrıntıları kapat"><XIcon size={18} /></button>
-      </header>
+      </div>
+      <header><AdDuzenle key={c.id} c={c} yolla={yolla} /></header>
 
       {!c.isGateway && (
         <section>
@@ -40,6 +41,8 @@ export function Detay({ durum, cihaz: c, yolla, sec, kapat, katil }: { durum: Du
           <ElleBagla key={c.id} durum={durum} c={c} yolla={yolla} />
         </section>
       )}
+
+      {c.online && hat && <HizNeden durum={durum} c={c} hat={hat} />}
 
       {c.online && (
         <section>
@@ -81,6 +84,28 @@ export function Detay({ durum, cihaz: c, yolla, sec, kapat, katil }: { durum: Du
         {!c.online && <button type="button" className="ikinci" onClick={() => { yolla({ do: 'unut', id: c.id }); kapat() }}>Bu cihazı listeden çıkar</button>}
       </section>
     </aside>
+  )
+}
+
+/** Bildirilen bağlantı hızı ile ölçülen yan yana; Wi-Fi'da aradaki farkın nereden geldiği. */
+function HizNeden({ durum, c, hat }: { durum: Durum; c: Cihaz; hat: Hat }) {
+  const h = durum.speeds.find(x => x.deviceId === c.id)
+  const olculen = Math.max(h?.down ?? 0, h?.up ?? 0), bildirilen = hat.linkRateDown
+  const kart = c.isSelf ? kartAdi(durum.adapter) : null
+  if (!bildirilen || !olculen) return null
+  const kesin = h!.down === olculen ? h!.downExact : h!.upExact
+  const ping = durum.measurements.find(o => o.id === (h!.down === olculen ? h!.downBy : h!.upBy))?.method === 'PingLoad'
+  return (
+    <section className="aciklama" style={{ '--vurgu': ortamRengi(hat.medium, hat.band) } as React.CSSProperties}>
+      <h3>Hattın hızı</h3>
+      <div className="oran" role="img" aria-label={`Bildirilen ${oranYaz(bildirilen)}, ölçülen ${kesin ? '' : 'en az '}${hizYaz(olculen)} Mbps`}><span style={{ width: `${Math.min(100, 100 * olculen / bildirilen)}%` }} /></div>
+      <div className="oranlar">
+        <span><b>{!kesin && 'en az '}{hizYaz(olculen)} Mbps</b><small>ölçülen</small></span>
+        <span><b>{oranYaz(bildirilen)}</b><small>bildirilen bağlantı hızı</small></span>
+      </div>
+      {kart && <p>Bu bilgisayarın kartı <b>{kart}</b>. Modem daha yeni olsa da bağlantı bu kartın hızını aşamaz.</p>}
+      {hat.medium === 'Wifi' && <p>Wi-Fi'da bildirilen hızın kabaca yarısı ile üçte ikisi veriye kalır; gerisi sıra beklemeye ve onaylara gider.{ping && ' İnen ve çıkan aynı havayı paylaşır: bu sayı, ikisi aynı anda akarken geçenlerin toplamı.'}</p>}
+    </section>
   )
 }
 
@@ -130,7 +155,7 @@ function Guzergah({ durum, c, sec }: { durum: Durum; c: Cihaz; sec: (id: string)
 /** Hızın nereden geldiği. Modemle arası çoğu zaman modemin içinden geçen başka bir ölçümden çıkar. */
 function kaynak(d: Durum, o: Olcum, a: string, b: string): string {
   if (o.error) return o.error
-  if ([a, b].every(x => x === o.fromId || x === o.toId)) return o.note ?? YONTEMLER[o.method]
+  if ([a, b].every(x => x === o.fromId || x === o.toId)) return o.note ?? (o.summed ? `${YONTEMLER[o.method]}, gidiş ve dönüş toplandı` : YONTEMLER[o.method])
   const adlar = [o.fromId, o.toId].filter(x => x !== a).map(x => d.devices.find(c => c.id === x)).filter(c => c !== undefined).map(adi)
   return `${adlar.join(' ve ')} ile ölçümden`
 }

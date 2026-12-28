@@ -2,18 +2,20 @@ import { KUTULAR, ortamSinifi, tahmin, turu } from './bilgi.ts'
 import type { Cihaz, Durum, Ek, Hat } from './tip.ts'
 
 /**
- * Haritanın yerleşimi. Modem ortada durur; Wi-Fi ile bağlananlar üstünde (havada), kabloyla bağlananlar altında (yerde).
+ * Haritanın yerleşimi. Modem ortada, bir rafın üstünde durur; Wi-Fi ile bağlananlar üstteki duvarda, kabloyla bağlananlar alttaki kabinde.
  * Her şey pencerenin ölçüsünden hesaplanır, DOM ölçülmez; hatlar cihazlara bu yüzden tam oturur.
  * stil.css içindeki .dugum ve .modem ölçüleri OLCU ile aynı olmalı.
  */
-export const OLCU = { modemBoy: 104, modemEn: 320, simge: 44, yaprak: 98, kutuEn: 208, kutuBoy: 60, uc: 8, satirArasi: 20, serit: 7, kenar: 22 }
+export const OLCU = { modemBoy: 118, modemEn: 340, anten: 52, raf: 22, giris: 21, simge: 66, yaprak: 122, kutuEn: 232, kutuBoy: 72, uc: 8, satirArasi: 20, serit: 7, kenar: 22 }
 
 export type Yon = -1 | 1
 /** x: ortası, y: üst kenarı. yon -1 ise modemin üstünde, 1 ise altında. */
 export interface Dugum { id: string; cihaz?: Cihaz; ek?: Ek; hat?: Hat; kutu: boolean; yon: Yon; x: number; y: number; en: number; boy: number }
 export interface Kablo { id: string; ust: string; kutuya: boolean; d: string; kalinlik: number; sinif: string; tahmin: boolean; kablolu: boolean; ucX: number; ucY: number; yon: Yon }
 export interface Soket { ad: string; sinif: string; x: number; en: number; yon: Yon }
-export interface Duzen { en: number; boy: number; ufuk: number; modem: { x: number; y: number; en: number; boy: number; cihaz?: Cihaz }; dugumler: Dugum[]; kablolar: Kablo[]; soketler: Soket[] }
+/** Bir hattın modemden çıktığı yer; x modemin sol kenarından. */
+export interface Giris { id: string; x: number; yon: Yon; sinif: string; kalinlik: number }
+export interface Duzen { en: number; boy: number; ufuk: number; modem: { x: number; y: number; en: number; boy: number; cihaz?: Cihaz }; dugumler: Dugum[]; kablolar: Kablo[]; soketler: Soket[]; girisler: Giris[] }
 
 /** Ölçülen hızın kalınlığı. Logaritmik: 10 Mbps ile 1 Gbps aynı resimde okunabilsin. */
 export function kalinlik(mbps: number | undefined): number {
@@ -74,7 +76,7 @@ export function yerlestir(d: Durum, pencere: { en: number; boy: number }): Duzen
     return { en: sag, yerler }
   }
 
-  const dugumler: Dugum[] = [], kablolar: Kablo[] = [], soketler: Soket[] = []
+  const dugumler: Dugum[] = [], kablolar: Kablo[] = [], soketler: Soket[] = [], girisler: Giris[] = []
   const sinir = pencere.en - 2 * OLCU.kenar
   const yari = { '-1': sirala((cocuk.get(kok) ?? []).filter(id => HAVA.includes(sinifi(id))), HAVA), '1': sirala((cocuk.get(kok) ?? []).filter(id => !HAVA.includes(sinifi(id))), YER) }
   const sec = (ids: string[]) => {
@@ -87,7 +89,7 @@ export function yerlestir(d: Durum, pencere: { en: number; boy: number }): Duzen
   /** Yarımları önce "modemden uzaklık" (u) ile hesaplar, sonra ekrana çevirir; üst yarı alt yarının aynadaki halidir. */
   interface Cizim { id: string; x: number; u: number; kutu: boolean; yazi: number }
   interface Yol { id: string; ust: string; xs: number; us: number; serit: number; x: number; u: number }
-  function dalCiz(dal: Dal, ust: string, ortaX: number, us: number, a: Aralik, ek: number, cizimler: Cizim[], yollar: Yol[], soketX: Map<string, number>, pay = 80): number {
+  function dalCiz(dal: Dal, ust: string, ortaX: number, us: number, a: Aralik, ek: number, cizimler: Cizim[], yollar: Yol[], soketX: Map<string, number>, taban = 0, pay = 80): number {
     if (!dal.yerler.length) return us
     let sol = ortaX - dal.en / 2
     // En yakın hat kendi soketinin tam karşısına kaydırılır; küçük kırıklar yerine düz iner.
@@ -97,23 +99,23 @@ export function yerlestir(d: Durum, pencere: { en: number; boy: number }): Duzen
     const serit = new Map<string, number>()
     let derin = 0
     for (const taraf of [dal.yerler.filter(y => sol + y.x > soketX.get(y.id)! + 0.5).reverse(), dal.yerler.filter(y => sol + y.x < soketX.get(y.id)! - 0.5)]) {
-      let s = 18
+      let s = 18 + taban
       for (const y of taraf) { const k = kalin(y.id); serit.set(y.id, s + k / 2); s += k + OLCU.serit; derin = Math.max(derin, s) }
     }
     const bas = us + ek * 0.4
-    const ilk = bas + Math.max(34, derin) + 22 + ek * 0.6
+    const ilk = bas + Math.max(34 + taban, derin) + 22 + ek * 0.6
     let son = 0
     for (const y of dal.yerler) {
       const x = sol + y.x, kutu = kutuMu(y.id)
       const u = ilk + y.sira * (OLCU.yaprak + OLCU.uc + OLCU.satirArasi)
-      yollar.push({ id: y.id, ust, xs: soketX.get(y.id)!, us, serit: bas + (serit.get(y.id) ?? 18), x, u })
+      yollar.push({ id: y.id, ust, xs: soketX.get(y.id)!, us, serit: bas + (serit.get(y.id) ?? 18 + taban), x, u })
       cizimler.push({ id: y.id, x, u: u + (kutu ? 0 : OLCU.uc), kutu, yazi: a.yazi })
       let bitis = u + (kutu ? OLCU.kutuBoy : OLCU.uc + OLCU.yaprak)
       if (y.alt) {
         const top = y.alt.yerler.reduce((t, c) => t + kalin(c.id) + OLCU.serit, -OLCU.serit)
         const sx = new Map<string, number>(); let p = x - top / 2
         for (const c of y.alt.yerler) { const k = kalin(c.id); sx.set(c.id, p + k / 2); p += k + OLCU.serit }
-        bitis = dalCiz(y.alt, y.id, x, u + OLCU.kutuBoy, a, 0, cizimler, yollar, sx, Math.max(0, OLCU.kutuEn - y.alt.en) / 2)
+        bitis = dalCiz(y.alt, y.id, x, u + OLCU.kutuBoy, a, 0, cizimler, yollar, sx, 0, Math.max(0, OLCU.kutuEn - y.alt.en) / 2)
       }
       son = Math.max(son, bitis)
     }
@@ -133,9 +135,11 @@ export function yerlestir(d: Durum, pencere: { en: number; boy: number }): Duzen
         const k = kalin(id)
         x.set(id, p + 25); adlar.push({ ad: hat.get(id)!.port!, sinif: g, x: p + 25, en: k + 4 }); p += 50
       } else {
-        const top = grup.reduce((t, id) => t + kalin(id) + OLCU.serit, -OLCU.serit), en = Math.max(56, top + 4)
+        // Kablo bir ağ girişinden çıkar; girişler üst üste binmesin.
+        const yeri = (id: string) => g === 'kablo' ? Math.max(kalin(id), OLCU.giris) : kalin(id)
+        const top = grup.reduce((t, id) => t + yeri(id) + OLCU.serit, -OLCU.serit), en = Math.max(56, top + 4)
         let q = p + (en - top) / 2
-        for (const id of grup) { const k = kalin(id); x.set(id, q + k / 2); q += k + OLCU.serit }
+        for (const id of grup) { const k = yeri(id); x.set(id, q + k / 2); q += k + OLCU.serit }
         adlar.push({ ad: SOKET_ADI[g]!, sinif: g, x: p + en / 2, en: top + 4 }); p += en
       }
     }
@@ -143,13 +147,15 @@ export function yerlestir(d: Durum, pencere: { en: number; boy: number }): Duzen
   }
 
   const s = { '-1': soketle(yari['-1'], HAVA), '1': soketle(yari['1'], YER) }
-  const modemEn = Math.max(OLCU.modemEn, s['-1'].en + 48, s['1'].en + 48)
+  const modemEn = Math.max(OLCU.modemEn, s['-1'].en + 88, s['1'].en + 48)
   const hesapla = (yon: Yon, ek: number) => {
     const { dal, a } = yon < 0 ? hava : yer
     const { en, x } = s[`${yon}`]
     const cizimler: Cizim[] = [], yollar: Yol[] = []
-    const derinlik = dalCiz(dal, kok, 0, 0, a, ek, cizimler, yollar, new Map([...x].map(([id, v]) => [id, v - en / 2])))
-    return { cizimler, yollar, derinlik }
+    // Hatlar antenlerin üstünde ve rafın altında yayılır.
+    const taban = yon < 0 ? OLCU.anten : OLCU.raf - 10
+    const derinlik = dalCiz(dal, kok, 0, 0, a, ek, cizimler, yollar, new Map([...x].map(([id, v]) => [id, v - en / 2])), taban)
+    return { cizimler, yollar, derinlik: Math.max(derinlik, yon < 0 ? OLCU.anten : OLCU.raf) }
   }
   const [ilkUst, ilkAlt] = [hesapla(-1, 0), hesapla(1, 0)]
   const bosluk = Math.max(0, pencere.boy - (ilkUst.derinlik + ilkAlt.derinlik + OLCU.modemBoy + 2 * OLCU.kenar))
@@ -185,9 +191,10 @@ export function yerlestir(d: Durum, pencere: { en: number; boy: number }): Duzen
         d: `M${n(xs)} ${n(y0)}V${n(yk - yon * r)}Q${n(xs)} ${n(yk)} ${n(xs + t * r)} ${n(yk)}H${n(x - t * r)}Q${n(x)} ${n(yk)} ${n(x)} ${n(yk + yon * r)}V${n(y1)}`,
       })
     }
+    for (const [id, x] of s[`${yon}`].x) girisler.push({ id, x: x - s[`${yon}`].en / 2 + modemEn / 2, yon, sinif: sinifi(id), kalinlik: kalin(id) })
     for (const ad of s[`${yon}`].adlar) soketler.push({ ...ad, x: ad.x - s[`${yon}`].en / 2 + modemEn / 2, yon })
   }
-  return { en, boy, ufuk: my + OLCU.modemBoy / 2, modem: { x: mx - modemEn / 2, y: my, en: modemEn, boy: OLCU.modemBoy, cihaz: modem }, dugumler, kablolar, soketler }
+  return { en, boy, ufuk: my + OLCU.modemBoy, modem: { x: mx - modemEn / 2, y: my, en: modemEn, boy: OLCU.modemBoy, cihaz: modem }, dugumler, kablolar, soketler, girisler }
 }
 const n = (v: number) => Math.round(v * 10) / 10
 

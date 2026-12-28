@@ -42,6 +42,8 @@ export function ortamAdi(m: Ortam, band?: string): string {
   if (m === 'Wifi') return band ? `Wi-Fi ${band.replace('.', ',')} GHz` : 'Wi-Fi'
   return 'Bağlantı türü bilinmiyor'
 }
+/** Bağlantı sınıfının renk değişkeni (renk.css). */
+export const ortamRengi = (m: Ortam = 'Unknown', band?: string) => { const s = ortamSinifi(m, band); return `var(--${s === 'belirsiz' ? 'bilinmez' : s})` }
 export const ortamSinifi = (m: Ortam, band?: string) => m === 'Wired' || m === 'Powerline' ? 'kablo' : m === 'Wifi' ? (band === '5' ? 'g5' : band === '6' ? 'g6' : band === '2.4' ? 'g2' : 'wifi') : 'belirsiz'
 
 export const tahmin = (h: Hat | undefined) => !h || h.mediumCertainty === 'Guess' || h.mediumCertainty === 'None' || h.parentCertainty === 'Guess' || h.parentCertainty === 'None'
@@ -53,6 +55,16 @@ export function ortamBelirsiz(d: Durum, c: Cihaz): boolean {
   if (!c.online || c.isGateway || c.isSelf) return false
   const k = d.links.find(l => l.deviceId === c.id)?.mediumCertainty ?? 'None'
   return k === 'None' || k === 'Guess'
+}
+
+const NESIL: Record<number, string> = { 4: 'N', 5: 'AC', 6: 'AX', 7: 'BE' }
+/** "ASUS USB-AC58 USB Wireless adapter" kartı için "ASUS USB-AC58, Wi-Fi 5 (AC)". */
+export function kartAdi(a: Durum['adapter']): string | null {
+  if (a?.medium !== 'Wifi' || (!a.model && !a.wifiGeneration)) return null
+  const model = a.model?.replace(/\s+#\d+$/, '').replace(/(\s+(usb|pcie?|wi-?fi|wireless|wlan|network|lan|nic|dual[- ]?band|adapter|adaptör|card|controller))+$/i, '')
+  // Intel gibi üreticiler nesli zaten ada yazar.
+  const nesil = a.wifiGeneration && !new RegExp(`wi-?fi ${a.wifiGeneration}`, 'i').test(model ?? '') ? `Wi-Fi ${a.wifiGeneration} (${NESIL[a.wifiGeneration]})` : null
+  return [model, nesil].filter(Boolean).join(', ')
 }
 
 /** Bir satırda gösterilecek hız. Kesin değilse "en az" diye okunur. */

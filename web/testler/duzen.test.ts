@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { kisaUretici } from '../src/ui/bilgi.ts'
-import { yerlestir, type Duzen, type Kablo } from '../src/ui/duzen.ts'
+import { kartAdi, kisaUretici } from '../src/ui/bilgi.ts'
+import { OLCU, yerlestir, type Duzen, type Kablo } from '../src/ui/duzen.ts'
 
 const veri = (ad: string) => JSON.parse(readFileSync(new URL(`../../benzetim/ornek/${ad}.json`, import.meta.url), 'utf8'))
 const PENCERELER = [{ en: 1360, boy: 640 }, { en: 1920, boy: 900 }, { en: 980, boy: 600 }, { en: 480, boy: 620 }]
@@ -41,6 +41,14 @@ function denetle(z: Duzen, ad: string) {
   const alan = z.dugumler.map(o => ({ id: o.id, x0: o.x - o.en / 2, x1: o.x + o.en / 2, y0: o.y, y1: o.y + o.boy }))
   const modem = { id: '', x0: z.modem.x, x1: z.modem.x + z.modem.en, y0: z.modem.y, y1: z.modem.y + z.modem.boy }
   for (const a of [...alan, modem]) assert.ok(a.x0 >= -0.1 && a.x1 <= z.en + 0.1 && a.y0 >= -0.1 && a.y1 <= z.boy + 0.1, `${ad}: ${a.id} haritanın dışında`)
+  assert.ok(modem.y0 - OLCU.anten >= -0.1, `${ad}: antenler haritanın dışında`)
+  const girisler = z.girisler.filter(g => g.sinif === 'kablo').map(g => g.x).sort((a, b) => a - b)
+  for (let i = 1; i < girisler.length; i++) assert.ok(girisler[i]! - girisler[i - 1]! >= OLCU.giris, `${ad}: modemin iki girişi üst üste`)
+  // Hatlar antenlerin üstünden ve rafın altından yayılır.
+  for (const k of z.kablolar) if (k.ust === z.modem.cihaz?.id) {
+    const yatay = parcalar(k)[1]!
+    if (yatay.x1 - yatay.x0 > k.kalinlik + 1) assert.ok(k.yon < 0 ? yatay.y1 <= modem.y0 - OLCU.anten : yatay.y0 >= modem.y1 + OLCU.raf - 4, `${ad}: ${k.id} hattı antenden ya da raftan geçiyor`)
+  }
   const hepsi = [...alan, modem]
   for (let i = 0; i < hepsi.length; i++) for (let j = i + 1; j < hepsi.length; j++) assert.ok(!degiyor(hepsi[i]!, hepsi[j]!, 0.1), `${ad}: ${hepsi[i]!.id} ile ${hepsi[j]!.id} üst üste`)
   for (let i = 0; i < z.kablolar.length; i++) {
@@ -67,6 +75,12 @@ test('modem yokken ve tek cihazda da çizilir', () => {
 test('üretici adı kısalır ama boş kalmaz', () => {
   assert.deepEqual(['Shenzhen iComm Semiconductor', 'TP-Link Systems Inc.', 'Samsung', 'Hui Zhou Gaoshengda Technology Co.,LTD'].map(kisaUretici),
     ['iComm', 'TP-Link', 'Samsung', 'Hui Zhou Gaoshengda'])
+})
+
+test('Wi-Fi kartının adı kısalır, nesli bir kez yazılır', () => {
+  const ad = (model?: string, wifiGeneration?: number, medium: 'Wifi' | 'Wired' = 'Wifi') => kartAdi({ name: 'Wi-Fi', medium, model, wifiGeneration, locationBlocked: false })
+  assert.deepEqual([ad('ASUS USB-AC58 USB Wireless adapter', 5), ad('Intel(R) Wi-Fi 6 AX201 160MHz', 6), ad(undefined, 5), ad('Realtek Gaming GbE', undefined, 'Wired'), ad()],
+    ['ASUS USB-AC58, Wi-Fi 5 (AC)', 'Intel(R) Wi-Fi 6 AX201 160MHz', 'Wi-Fi 5 (AC)', null, null])
 })
 
 test('üst yarıda Wi-Fi, alt yarıda kablo ve belirsizler durur', () => {

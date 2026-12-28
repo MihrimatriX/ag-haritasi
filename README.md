@@ -9,7 +9,7 @@ Hangi cihaz nereden bağlı, gerçekte kaç Mbps alıyor? Ağ Haritası evdeki c
 
 **[Tarayıcıda çalışan örneği dene](https://mihrimatrix.github.io/ag-haritasi/)** · **[Windows için indir](https://github.com/MihrimatriX/ag-haritasi/releases/latest)**
 
-![Harita: ortada modem, üstünde Wi-Fi cihazları, altında kablolu cihazlar](docs/ekranlar/harita.png)
+![Harita: rafın üstünde antenli modem, duvarda Wi-Fi cihazları, alttaki kabinde kablolu cihazlar](docs/ekranlar/harita.png)
 
 ## Ne yapar
 
@@ -85,6 +85,7 @@ Sayfadaki sayıların hepsi `web/sayfa/ornek-ev.json` kaydından gelir. Kayıt s
 ### Kurallar
 
 - Ölçülmemiş hiçbir sayı gösterilmez. Alt sınırlar "en az", cihazın kendi beyanı "Bildirilen" diye ayrılır.
+- Ping yükü aynı veriyi hem götürür hem getirir. Wi-Fi'da iki yön aynı havayı paylaştığı için toplanır, kabloda toplanmaz (`Topology/Echo.cs`).
 - Bağlantının kaynağı saklanır: elle > modem tablosu ya da cihazın kendi ağ kartı > ortak MAC > tahmin.
 - Ağ tarafına yalnızca katılma sayfası ve ölçüm uçları açıktır; arayüz yalnızca bu bilgisayardan ve anahtarla açılır.
 - Modem parolası yalnızca Windows DPAPI ile saklanır.

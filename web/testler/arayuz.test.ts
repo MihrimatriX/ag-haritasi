@@ -61,7 +61,7 @@ test('yakınlaştırma ölçeği değiştirir, Sığdır geri alır', async () =
 
 test('sayılar ölçümden gelir; alt sınırlar "en az" ile yazılır', () => {
   const tv = dugum('Salon TV'), lap = dugum('LAPTOP-7QK2'), yaz = dugum('EPSON-L3250')
-  assert.match(tv.querySelector('.hizi').textContent, /^en az9\d$/)
+  assert.match(tv.querySelector('.hizi').textContent, /^en az9\dMbps$/)
   assert.deepEqual([...lap.querySelectorAll('.hizi span')].map((x: any) => x.getAttribute('aria-label')), ['inen 294', 'çıkan 290'])
   assert.match(yaz.textContent, /Ölçüme kapalı/)
   assert.equal(yaz.querySelectorAll('.hizi').length, 0)
@@ -85,6 +85,20 @@ test('ayrıntı açılır, ad ve tür değişir, elle bağlanır', async () => {
   assert.deepEqual(son(), { do: 'bagla', id: '8C:79:F5:10:AA:21', to: '30:DE:4B:66:20:40/192.168.1.40', medium: 'Wifi', band: '2.4' })
   await tus(w.document.body, 'Escape')
   assert.ok(!$('.detay'))
+})
+
+test('ayrıntıda ölçülen ile bildirilen yan yana, kart ve Wi-Fi payı açıklanır', async () => {
+  const d = veri('modem'), ben = d.devices.find((c: any) => c.isSelf), modem = d.devices.find((c: any) => c.isGateway)
+  await yolla({ state: { ...d, adapter: { name: 'Wi-Fi', medium: 'Wifi', model: 'ASUS USB-AC58 USB Wireless adapter', wifiGeneration: 5, locationBlocked: true },
+    links: d.links.map((l: any) => l.deviceId === ben.id ? { ...l, medium: 'Wifi', band: '5', port: undefined, linkRateDown: 585 } : l),
+    speeds: d.speeds.map((s: any) => s.deviceId === ben.id ? { deviceId: ben.id, down: 282, up: 282, downExact: false, upExact: false, downBy: 'p', upBy: 'p' } : s),
+    measurements: [{ id: 'p', fromId: ben.id, toId: modem.id, method: 'PingLoad', forwardMbps: 282, backwardMbps: 282, summed: true, at: d.scannedAt }] } })
+  await bas(dugum(ben.name).querySelector('.ana'))
+  const metin = $('.aciklama').textContent
+  assert.match(metin, /en az 282 Mbps.*585 Mbps/); assert.match(metin, /ASUS USB-AC58, Wi-Fi 5 \(AC\)/); assert.match(metin, /aynı havayı paylaşır/)
+  assert.equal($('.oran span').style.width.slice(0, 4), '48.2')
+  assert.match($('.hizlar').textContent, /gidiş ve dönüş toplandı/)
+  await tus(w.document.body, 'Escape'); await yolla({ state: d })
 })
 
 test('bakış noktası değişince o cihazla arasındaki hız gösterilir', async () => {
