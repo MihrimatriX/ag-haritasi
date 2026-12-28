@@ -52,6 +52,7 @@ public sealed record Link
     public IReadOnlyList<string> Reasons { get; init; } = [];
 }
 
+/// <summary>Ölçüm yöntemleri, en doğrusu başta. Sıra karşılaştırmada kullanılır.</summary>
 public enum MeasureMethod
 {
     /// <summary>İki uçta da program: ham TCP.</summary>

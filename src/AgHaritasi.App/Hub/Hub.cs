@@ -189,7 +189,7 @@ public sealed partial class HubCore : IAsyncDisposable
             peer.DeviceId = device.Id;
             _peers.RemoveAll(p => p is RemotePeer && p.DeviceId == device.Id && p.Hello.Kind == PeerKind.Browser && peer.Program);
             _peers.Add(peer);
-            _measured.RemoveWhere(p => p.A == device.Id || p.B == device.Id); // artık daha iyi bir yöntemle ölçülebilir
+            foreach (var p in _measured.Keys.Where(p => p.A == device.Id || p.B == device.Id).ToList()) _measured.Remove(p); // yeniden katılınca yeniden ölçülür
             _file = _file with { Known = [.. _devices.Where(d => !d.IsSelf)] };
         }
         Save();
