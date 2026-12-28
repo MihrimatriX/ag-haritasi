@@ -5,7 +5,7 @@ using System.Net.Sockets;
 namespace AgHaritasi.Core.Net;
 
 /// <summary>Bu bilgisayarın bağlı olduğu bir ev ağı.</summary>
-public sealed record LocalNetwork(string AdapterId, string AdapterName, IPAddress Address, int PrefixLength, IPAddress Gateway, string? Mac, bool IsWifi, long SpeedMbps, int Index)
+public sealed record LocalNetwork(string AdapterId, string AdapterName, IPAddress Address, int PrefixLength, IPAddress Gateway, string? Mac, bool IsWifi, long SpeedMbps, int Index, string? AdapterModel = null)
 {
     public string Cidr => $"{Ipv4.FromUInt(Ipv4.ToUInt(Address) & Ipv4.Mask(PrefixLength))}/{PrefixLength}";
 
@@ -47,7 +47,7 @@ public sealed record LocalNetwork(string AdapterId, string AdapterName, IPAddres
                 var net = new LocalNetwork(nic.Id, nic.Name, u.Address, prefix, gateway,
                     Identify.MacAddress.FromBytes(nic.GetPhysicalAddress().GetAddressBytes()),
                     nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 || Directory.Exists($"/sys/class/net/{nic.Name}/wireless"),
-                    SpeedOf(nic), index);
+                    SpeedOf(nic), index, OperatingSystem.IsWindows() && nic.Description is { Length: > 0 } m ? m : null);
                 if (net.Contains(gateway)) found.Add(net);
             }
         }

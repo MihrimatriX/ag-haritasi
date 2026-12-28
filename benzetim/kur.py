@@ -59,8 +59,10 @@ def kur():
             tbf(c['ad'], 'eth0', c['mbps']); tbf('modem', f'k-{c["ad"]}', c['mbps']); adres(c)
     # Tekrarlayıcı: arkasındaki cihaz adına kendi MAC adresiyle yanıt verir (proxy ARP).
     c = C['kamera']
-    k('ip link add wlan0 netns ah-kamera type veth peer name arka netns ah-tekrar')
-    k('ip link set arka up', 'tekrar'); tbf('kamera', 'wlan0', c['mbps']); tbf('tekrar', 'arka', c['mbps']); adres(c, 'wlan0')
+    # Kendi havası var: orada da gidiş ve dönüş aynı havayı paylaşır.
+    baslat([f'{D}/ag-benzetim-hava', 'tekrar', f'kamera:{c["mbps"]}'], log='hava'); time.sleep(.5)
+    k('ip link set i-kamera netns ah-kamera'); k('ip link set i-kamera name wlan0', 'kamera')
+    k('ip link set m-kamera netns ah-tekrar'); k('ip link set m-kamera name arka', 'tekrar'); k('ip link set arka up', 'tekrar'); adres(c, 'wlan0')
     for s, v in (('ip_forward', 1), ('conf.wlan0.proxy_arp', 1), ('conf.arka.proxy_arp', 1)): sys_('tekrar', f'net.ipv4.{s}', v)
     for s in ('all', 'wlan0', 'arka'): sys_('tekrar', f'net.ipv4.conf.{s}.send_redirects', 0)
     k(f'ip route add {N}.{c["ip"]}/32 dev arka', 'tekrar')

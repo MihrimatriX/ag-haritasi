@@ -22,7 +22,7 @@ public static class ProvenSpeed
         var samples = new Dictionary<(string Id, bool Up), List<Sample>>();
         foreach (var m in measurements)
         {
-            if (m.Error is not null || Path(byId, m) is not { } path) continue;
+            if (m.Error is not null || Path(byId, m.FromId, m.ToId) is not { } path) continue;
             foreach (var (id, away) in path)
             {
                 // From tarafındaki bağlantılarda ileri akış cihazdan dışarı, To tarafında cihaza doğru gider.
@@ -32,6 +32,7 @@ public static class ProvenSpeed
             void Add(string id, bool up, double? v)
             {
                 if (v is not > 0) return;
+                if (m.Method is MeasureMethod.PingLoad) v = Echo.On(byId[id], v.Value);
                 if (!samples.TryGetValue((id, up), out var l)) samples[(id, up)] = l = [];
                 l.Add(new Sample(v.Value, m, path));
             }
@@ -49,7 +50,9 @@ public static class ProvenSpeed
             if (!samples.TryGetValue((id, up), out var all)) return null;
             var top = all.MaxBy(s => s.Mbps)!;
             var exact = all.Where(s => IsLimit(id, up, s)).MaxBy(s => s.Mbps);
-            return exact is not null && top.Mbps <= exact.Mbps * Tolerance ? (exact, true) : (top, false);
+            // Wi-Fi'da ping'den çıkan değer iki yönün toplamıdır; yön yön ölçülmüş hız varken onun yerini almaz.
+            var summed = top.By.Method is MeasureMethod.PingLoad && byId[id].Medium is Medium.Wifi;
+            return exact is not null && (summed || top.Mbps <= exact.Mbps * Tolerance) ? (exact, true) : (top, false);
         }
 
         // Ölçülen hız ancak yoldaki öteki bağlantıların hepsi belirgin biçimde daha hızlıysa bu bağlantının kendi hızıdır.
@@ -63,10 +66,10 @@ public static class ProvenSpeed
     }
 
     /// <summary>Ölçümün geçtiği bağlantılar. Away: bağlantı From tarafında, yani ileri akış cihazdan modeme doğru.</summary>
-    internal static List<(string Id, bool Away)>? Path(IReadOnlyDictionary<string, Link> links, Measurement m)
+    internal static List<(string Id, bool Away)>? Path(IReadOnlyDictionary<string, Link> links, string a, string b)
     {
-        var from = Climb(m.FromId);
-        var to = Climb(m.ToId);
+        var from = Climb(a);
+        var to = Climb(b);
         var meet = from.FirstOrDefault(to.Contains);
         if (meet is null) return null;
         return [.. from.TakeWhile(x => x != meet).Select(x => (x, true)), .. to.TakeWhile(x => x != meet).Select(x => (x, false))];

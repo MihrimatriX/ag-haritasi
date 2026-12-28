@@ -49,6 +49,8 @@ public class BaglantiTestleri
         Assert.Equal("tekrar", Of(Kur([tekrar, kam], tablo: new("Modem", [satir])), "kam").ParentId);
         var l = Of(Kur([tekrar, kam], tablo: new("Modem", [satir with { ParentMac = "11:22:33:44:55:66" }])), "kam");
         Assert.Equal(("modem", Certainty.Guess), (l.ParentId, l.ParentCertainty));
+        // Ağda başka kutu yoksa modeme bağlı olması tahminden fazlasıdır.
+        Assert.Equal(("modem", Certainty.Strong), (Of(Kur([kam]), "kam").ParentId, Of(Kur([kam]), "kam").ParentCertainty));
     }
 
     [Fact]

@@ -9,8 +9,9 @@ public sealed record PingLoadResult(double Mbps, int PacketBytes, int Window, do
 
 /// <summary>
 /// Karşı tarafa hiçbir şey kurmadan hız ölçer: giderek artan sayıda büyük ping yollar, geri dönen veriyi sayar.
-/// Aynı veri hem gidip hem döndüğü için sonuç, hattın her iki yönde kanıtlanmış en düşük hızıdır. Cihaz ping'i yavaş
-/// yanıtlıyorsa gerçek hız bundan yüksektir; bu yüzden arayüzde hep "en az" diye gösterilir.
+/// Sonuç yankının hızıdır: aynı veri aynı anda hem gider hem döner. Wi-Fi'da ikisi aynı havayı paylaştığı için hattın hızı bunun
+/// iki katına yakındır; o çeviriyi Echo yapar. Cihaz ping'i yavaş yanıtlıyorsa gerçek hız daha da yüksektir, bu yüzden arayüzde
+/// hep "en az" diye gösterilir.
 /// </summary>
 public static class PingLoad
 {
@@ -80,8 +81,10 @@ public static class PingLoad
         {
             var s = await StageAsync(ip, size, w, 450, live, ct).ConfigureAwait(false);
             if (s.Loss > 8) break;
-            if (s.Mbps > best.Mbps * 1.06) { best = (s.Mbps, w); flat = 0; }
-            else if (++flat == 2) break;
+            flat = s.Mbps > best.Mbps * 1.06 ? 0 : flat + 1;
+            // Küçük artış da artıştır: ilk düzlükte kalmak dolmamış hattı ölçerdi.
+            if (s.Mbps > best.Mbps) best = (s.Mbps, w);
+            if (flat == 2) break;
         }
         // En iyi pencerede uzun ölçüm: rapor edilen budur.
         var final = await StageAsync(ip, size, best.Window, 2200, live, ct).ConfigureAwait(false);

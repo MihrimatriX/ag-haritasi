@@ -474,8 +474,8 @@
   },
   {
    "deviceId": "30:DE:4B:66:20:40/192.168.1.40",
-   "down": 77.3,
-   "up": 77.3,
+   "down": 154.6,
+   "up": 154.6,
    "downExact": false,
    "upExact": false,
    "downBy": "e801fb7d2b84",
@@ -492,8 +492,8 @@
   },
   {
    "deviceId": "24:6F:28:B1:70:51",
-   "down": 7.78,
-   "up": 7.78,
+   "down": 15.6,
+   "up": 15.6,
    "downExact": false,
    "upExact": false,
    "downBy": "117d8c791876",
@@ -511,19 +511,21 @@
    "idleMs": 0.19,
    "loadedMs": 0.28,
    "lossPercent": 0,
-   "at": "2026-12-28T12:28:53.0616949+00:00"
+   "at": "2026-12-28T12:28:53.0616949+00:00",
+   "summed": false
   },
   {
    "id": "90c8a07afa0f",
    "fromId": "F4:4E:E3:51:0C:30",
    "toId": "50:FF:20:3A:10:00",
    "method": "PingLoad",
-   "forwardMbps": 145.5,
-   "backwardMbps": 145.5,
+   "forwardMbps": 291,
+   "backwardMbps": 291,
    "idleMs": 3.92,
    "loadedMs": 13.9,
    "lossPercent": 0,
-   "at": "2026-12-28T12:28:58.0475818+00:00"
+   "at": "2026-12-28T12:28:58.0475818+00:00",
+   "summed": true
   },
   {
    "id": "6202e0f0fe3d",
@@ -565,7 +567,8 @@
    "idleMs": 0.17,
    "loadedMs": 0.28,
    "lossPercent": 0,
-   "at": "2026-12-28T12:29:30.8506039+00:00"
+   "at": "2026-12-28T12:29:30.8506039+00:00",
+   "summed": false
   },
   {
    "id": "5b2bee729e68",
@@ -577,19 +580,21 @@
    "idleMs": 0.23,
    "loadedMs": 2.78,
    "lossPercent": 0,
-   "at": "2026-12-28T12:29:36.0791274+00:00"
+   "at": "2026-12-28T12:29:36.0791274+00:00",
+   "summed": false
   },
   {
    "id": "e801fb7d2b84",
    "fromId": "04:42:1A:7C:22:10",
    "toId": "30:DE:4B:66:20:40/192.168.1.40",
    "method": "PingLoad",
-   "forwardMbps": 77.3,
-   "backwardMbps": 77.3,
+   "forwardMbps": 154.6,
+   "backwardMbps": 154.6,
    "idleMs": 3.14,
    "loadedMs": 26,
    "lossPercent": 0,
-   "at": "2026-12-28T12:29:40.5372066+00:00"
+   "at": "2026-12-28T12:29:40.5372066+00:00",
+   "summed": true
   },
   {
    "id": "69e862c82922",
@@ -601,19 +606,21 @@
    "idleMs": 3.86,
    "loadedMs": 8.85,
    "lossPercent": 0,
-   "at": "2026-12-28T12:29:47.5270015+00:00"
+   "at": "2026-12-28T12:29:47.5270015+00:00",
+   "summed": false
   },
   {
    "id": "117d8c791876",
    "fromId": "04:42:1A:7C:22:10",
    "toId": "24:6F:28:B1:70:51",
    "method": "PingLoad",
-   "forwardMbps": 7.78,
-   "backwardMbps": 7.78,
+   "forwardMbps": 15.6,
+   "backwardMbps": 15.6,
    "idleMs": 4.05,
    "loadedMs": 22.8,
    "lossPercent": 0,
-   "at": "2026-12-28T12:29:52.6018111+00:00"
+   "at": "2026-12-28T12:29:52.6018111+00:00",
+   "summed": true
   },
   {
    "id": "289df821cae7",

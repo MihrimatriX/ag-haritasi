@@ -2,6 +2,7 @@ using AgHaritasi.App.Platform;
 using AgHaritasi.App.Peers;
 using AgHaritasi.Core;
 using AgHaritasi.Core.Net;
+using AgHaritasi.Core.Topology;
 
 namespace AgHaritasi.App.Hub;
 
@@ -190,7 +191,9 @@ public sealed partial class HubCore
         Show(true);
         if (to is null)
         {
-            var r = await from.RunAsync(new Order { No = Next(), Job = Job.Ping, Ip = target.Ip }, null, v => Live(true, v), null, ct);
+            IReadOnlyList<Link> links;
+            lock (_lock) links = Links([.. _devices.Where(d => d.Online)]).Links;
+            var r = await from.RunAsync(new Order { No = Next(), Job = Job.Ping, Ip = target.Ip }, null, v => Live(true, Echo.Between(links, m.FromId, m.ToId, v)), null, ct);
             return m with { ForwardMbps = r.Mbps, BackwardMbps = r.Mbps, IdleMs = r.IdleMs ?? m.IdleMs, LoadedMs = r.LoadedMs, LossPercent = r.LossPercent, Error = r.Error };
         }
         var forward = await OneWayAsync(true);

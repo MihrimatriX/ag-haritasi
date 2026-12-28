@@ -48,7 +48,7 @@ public static class TopologyBuilder
         {
             if (d.Parent is not null || gateway is null) continue;
             d.Parent = gateway.Id;
-            d.ParentBy = Certainty.Guess;
+            d.ParentBy = boxes == 0 ? Certainty.Strong : Certainty.Guess;
             d.Reasons.Add(boxes == 0
                 ? "Ağda başka erişim noktası görünmüyor, modeme bağlı sayıldı"
                 : "Hangi kutuya bağlı olduğu okunamadı, modeme bağlı varsayıldı");
@@ -179,6 +179,7 @@ public static class TopologyBuilder
         d.Ssid = a.Ssid ?? d.Ssid;
         d.Reasons.RemoveAll(r => !r.EndsWith("böyle bildiriyor", StringComparison.Ordinal));
         d.Reasons.Add(a.Medium == Medium.Wifi ? $"{who} Wi-Fi bağlantısını bildiriyor" : $"{who} kablo bağlantısını bildiriyor");
+        if (a is { LocationBlocked: true, Band: not null }) d.Reasons.Add($"{a.Band} GHz olduğu hızından anlaşılıyor: bu kart {a.LinkRateDown:0} Mbps'e başka bantta çıkamaz");
         if (a.LocationBlocked) d.Reasons.Add("Windows konum izni kapalı olduğu için hangi erişim noktasına bağlı olduğu okunamadı");
         if (a.Medium != Medium.Wifi || MacAddress.Normalize(a.Bssid) is not { } bssid) return;
 

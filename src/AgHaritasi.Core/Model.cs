@@ -76,6 +76,8 @@ public sealed record Measurement
     public double? ForwardMbps { get; init; }
     /// <summary>To ucundan From ucuna gelen akış, Mbps.</summary>
     public double? BackwardMbps { get; init; }
+    /// <summary>Gösterilen hız, ping yankısının gidişiyle dönüşünün toplamıdır (bkz. Echo). Diske yazılan ölçümde hep yanlıştır.</summary>
+    public bool Summed { get; init; }
     public double? IdleMs { get; init; }
     public double? LoadedMs { get; init; }
     public double? LossPercent { get; init; }
@@ -88,6 +90,10 @@ public sealed record Measurement
 public sealed record AdapterInfo
 {
     public string Name { get; init; } = "";
+    /// <summary>Kartın üreticisi ve modeli, işletim sisteminin bildiği adla.</summary>
+    public string? Model { get; init; }
+    /// <summary>Kartın desteklediği en yeni Wi-Fi: 4 (n), 5 (ac), 6 (ax), 7 (be). Bağlantı bundan hızlı olamaz.</summary>
+    public int? WifiGeneration { get; init; }
     public string? Mac { get; init; }
     public Medium Medium { get; init; }
     public double? LinkRateDown { get; init; }

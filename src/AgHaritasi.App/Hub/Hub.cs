@@ -363,13 +363,19 @@ public sealed partial class HubCore : IAsyncDisposable
 
     private Task SendAllAsync(UiMessage m) => Task.WhenAll(_windows.Values.Select(w => w(m)));
 
+    /// <summary>Kim nereye bağlı. Kilit altında çağrılır.</summary>
+    private TopologyResult Links(IReadOnlyList<Device> online)
+    {
+        var agents = _peers.OfType<RemotePeer>().Where(p => p.Hello.Adapter is not null).GroupBy(p => p.DeviceId).ToDictionary(g => g.Key, g => g.Last().Hello.Adapter!);
+        return TopologyBuilder.Build(new TopologyInput { Devices = online, SelfAdapter = _adapter, AgentAdapters = agents, Tables = _file.Tables, Manual = _file.Links });
+    }
+
     public Snapshot View()
     {
         lock (_lock)
         {
             var online = _devices.Where(d => d.Online).ToList();
-            var agents = _peers.OfType<RemotePeer>().Where(p => p.Hello.Adapter is not null).GroupBy(p => p.DeviceId).ToDictionary(g => g.Key, g => g.Last().Hello.Adapter!);
-            var topology = TopologyBuilder.Build(new TopologyInput { Devices = online, SelfAdapter = _adapter, AgentAdapters = agents, Tables = _file.Tables, Manual = _file.Links });
+            var topology = Links(online);
             var latest = Latest(online);
             var gateway = online.FirstOrDefault(d => d.IsGateway);
             var reader = gateway is null ? null : RouterReaders.For(gateway, _hints.GetValueOrDefault(gateway.Id));
@@ -378,7 +384,7 @@ public sealed partial class HubCore : IAsyncDisposable
                 Version = Version, Problem = _problem, NetworkId = _net?.AdapterId, Cidr = _net?.Cidr, Adapter = _net is null ? null : _adapter,
                 Networks = [.. _nets.Select(n => new NetworkChoice(n.AdapterId, n.AdapterName, n.Cidr, n.IsWifi))],
                 Scan = _scan, ScannedAt = _scannedAt, Devices = _devices, Links = topology.Links, Extras = topology.Extras,
-                Speeds = ProvenSpeed.Compute(topology.Links, latest), Measurements = latest,
+                Speeds = ProvenSpeed.Compute(topology.Links, latest), Measurements = [.. latest.Select(m => Echo.OneWay(topology.Links, m))],
                 Peers = [.. _peers.Select(p => new PeerView(p.DeviceId, p.Hello.Kind, p.Hello.Name ?? "", p.Hello.Rtc))],
                 Test = _current, TestsLeft = _plan.Count, TestsDone = _done, NextRepeat = _nextRepeat, Settings = _settings,
                 Router = new RouterView

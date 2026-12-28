@@ -127,6 +127,15 @@ public class OkuyucuTestleri
         Assert.Null(Adapter.ParseIw(new AdapterInfo(), "Not connected.").Bssid);
     }
 
+    [Fact]
+    public void Kartin_en_yeni_wifi_nesli_bulunur()
+    {
+        Assert.Equal(5, Adapter.Generation([8, 7, 4]));
+        Assert.Equal(6, Adapter.Generation([4, 6, 7, 8, 10]));
+        Assert.Null(Adapter.Generation([4, 6]));
+        Assert.Equal(("5", null, null, null), (Adapter.BandFromRate(5, 585), Adapter.BandFromRate(5, 300), Adapter.BandFromRate(6, 1200), Adapter.BandFromRate(null, 866)));
+    }
+
     [Theory]
     [InlineData("8c-79-f5-10-aa-21", "8C:79:F5:10:AA:21")]
     [InlineData("8C79F510AA21", "8C:79:F5:10:AA:21")]

@@ -16,6 +16,7 @@ public static partial class Adapter
         var info = new AdapterInfo
         {
             Name = net.AdapterName,
+            Model = net.AdapterModel,
             Mac = net.Mac,
             Medium = net.IsWifi ? Medium.Wifi : Medium.Wired,
             LinkRateDown = net.SpeedMbps > 0 ? net.SpeedMbps : null,
@@ -27,6 +28,9 @@ public static partial class Adapter
     }
 
     public static string? BandOf(double mhz) => mhz switch { >= 2400 and < 2500 => "2.4", >= 4900 and < 5925 => "5", >= 5925 and < 7200 => "6", _ => null };
+
+    /// <summary>Yayın okunamıyorsa hızdan anlaşılan bant. Wi-Fi 5 ve öncesi, 2,4 GHz'te iki antenle 400 Mbps'i geçemez; Wi-Fi 6'da bu kesin değildir.</summary>
+    internal static string? BandFromRate(int? generation, double? mbps) => generation is 4 or 5 && mbps > 400 ? "5" : null;
 
     private static AdapterInfo Linux(AdapterInfo info, LocalNetwork net)
     {
@@ -68,10 +72,11 @@ public static partial class Adapter
         try
         {
             if (!Guid.TryParse(net.AdapterId, out var id)) return info;
+            info = info with { WifiGeneration = GenerationOf(h, id) }; // konum izni istemez
             const int currentConnection = 7, channelNumber = 8, rssi = 0x10000102;
             const uint accessDenied = 5;
             var rc = WlanQueryInterface(h, in id, currentConnection, IntPtr.Zero, out var size, out var data, IntPtr.Zero);
-            if (rc == accessDenied) return info with { LocationBlocked = true };
+            if (rc == accessDenied) return info with { LocationBlocked = true, Band = BandFromRate(info.WifiGeneration, info.LinkRateDown) };
             if (rc != 0) return info;
             try
             {
@@ -109,6 +114,31 @@ public static partial class Adapter
     }
 
     [SupportedOSPlatform("windows")]
+    private static unsafe int? GenerationOf(IntPtr h, Guid id)
+    {
+        if (WlanGetInterfaceCapability(h, in id, IntPtr.Zero, out var data) != 0) return null;
+        try
+        {
+            // WLAN_INTERFACE_CAPABILITY: beş DWORD, sonuncusu tür sayısı; ardından DOT11_PHY_TYPE[64].
+            var p = (uint*)data;
+            return Generation(new ReadOnlySpan<uint>(p + 5, (int)Math.Min(p[4], 64)));
+        }
+        finally { WlanFreeMemory(data); }
+    }
+
+    /// <summary>DOT11_PHY_TYPE değerlerinden en yeni Wi-Fi nesli.</summary>
+    internal static int? Generation(ReadOnlySpan<uint> phys)
+    {
+        int? best = null;
+        foreach (var p in phys)
+        {
+            int? g = p switch { 7 => 4, 8 => 5, 10 => 6, 11 => 7, _ => null };
+            if (g > (best ?? 0)) best = g;
+        }
+        return best;
+    }
+
+    [SupportedOSPlatform("windows")]
     private static unsafe uint? FrequencyOf(IntPtr h, Guid id, string? bssid)
     {
         if (bssid is null || WlanGetNetworkBssList(h, in id, IntPtr.Zero, 3 /* dot11_BSS_type_any */, 0, IntPtr.Zero, out var list) != 0) return null;
@@ -130,5 +160,6 @@ public static partial class Adapter
     [DllImport("wlanapi.dll")] private static extern uint WlanCloseHandle(IntPtr handle, IntPtr reserved);
     [DllImport("wlanapi.dll")] private static extern uint WlanQueryInterface(IntPtr handle, in Guid id, int op, IntPtr reserved, out uint size, out IntPtr data, IntPtr type);
     [DllImport("wlanapi.dll")] private static extern uint WlanGetNetworkBssList(IntPtr handle, in Guid id, IntPtr ssid, int bssType, int secure, IntPtr reserved, out IntPtr list);
+    [DllImport("wlanapi.dll")] private static extern uint WlanGetInterfaceCapability(IntPtr handle, in Guid id, IntPtr reserved, out IntPtr capability);
     [DllImport("wlanapi.dll")] private static extern void WlanFreeMemory(IntPtr p);
 }

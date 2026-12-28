@@ -54,7 +54,8 @@ public class HizTestleri
     {
         Link[] links = [L("pc", "modem"), L("tekrar", "modem", Medium.Wifi), L("kamera", "tekrar", Medium.Wifi)];
         var s = ProvenSpeed.Compute(links, [M("pc", "kamera", 58, 58, MeasureMethod.PingLoad), M("pc", "tekrar", 79, 79, MeasureMethod.PingLoad)]);
-        Assert.Equal((58, 79), (Of(s, "kamera")!.Down, Of(s, "tekrar")!.Down));
+        // Wi-Fi bağlantıları yankıyı iki kez taşır (gidiş ve dönüş), kablo tek yönde bir kez.
+        Assert.Equal((116, 158), (Of(s, "kamera")!.Down, Of(s, "tekrar")!.Down));
         Assert.Equal(79, Of(s, "pc")!.Up);
         // Aynı tekrarlayıcının arkasındaki iki cihaz arasındaki trafik modem bağlantısından geçmez.
         s = ProvenSpeed.Compute([.. links, L("lap", "tekrar")], [M("lap", "kamera", 40, 40)]);
@@ -70,6 +71,33 @@ public class HizTestleri
         Assert.Equal((180, true), (s.Down, s.DownExact));
         s = Of(ProvenSpeed.Compute(links, [.. ana, M("lap", "tel", 260, 175)]), "tel")!;
         Assert.Equal((260, false), (s.Down, s.DownExact));
+    }
+
+    /// <summary>140 giderken 140 geliyorsa Wi-Fi 280 taşıyordur; türü bilinmeyen ve kablolu bağlantıda yankı olduğu gibi kalır.</summary>
+    [Fact]
+    public void Wifide_ping_yankisinin_gidisi_ve_donusu_toplanir()
+    {
+        double? Hiz(Medium m, double? oran) => Of(ProvenSpeed.Compute([L("pc", "modem", m) with { LinkRateDown = oran }], [M("pc", "modem", 140, 140, MeasureMethod.PingLoad)]), "pc")!.Down;
+        Assert.Equal((280, 280, 140, 140), (Hiz(Medium.Wifi, 585), Hiz(Medium.Wifi, null), Hiz(Medium.Wired, 1000), Hiz(Medium.Unknown, null)));
+        // Hat, bildirilen bağlantı hızından fazlasını taşıyamaz.
+        Assert.Equal(200, Hiz(Medium.Wifi, 200));
+        // Yön yön ölçülmüş hız varken toplam onun yerini almaz.
+        var s = Of(ProvenSpeed.Compute([L("pc", "modem"), L("tel", "modem", Medium.Wifi)],
+            [M("pc", "modem", 920, 920, MeasureMethod.PingLoad), M("pc", "tel", 187, 174, MeasureMethod.Browser), M("lap", "tel", 1, 1, error: "yok"), M("tel", "modem", 140, 140, MeasureMethod.PingLoad)]), "tel")!;
+        Assert.Equal((187, true), (s.Down, s.DownExact));
+    }
+
+    [Fact]
+    public void Iki_cihaz_arasinda_yanki_ancak_kablo_toplami_tasiyabiliyorsa_toplanir()
+    {
+        Link[] Ev(double? kablo) => [L("pc", "modem") with { LinkRateDown = kablo }, L("tel", "modem", Medium.Wifi)];
+        var m = M("pc", "tel", 90, 90, MeasureMethod.PingLoad);
+        var toplam = Echo.OneWay(Ev(1000), m);
+        Assert.Equal((180, 180, true), (toplam.ForwardMbps, toplam.BackwardMbps, toplam.Summed));
+        Assert.Same(m, Echo.OneWay(Ev(100), m));
+        Assert.Same(m, Echo.OneWay(Ev(null), m));
+        var gercek = M("pc", "tel", 187, 174, MeasureMethod.Browser);
+        Assert.Same(gercek, Echo.OneWay(Ev(1000), gercek));
     }
 
     [Fact]
