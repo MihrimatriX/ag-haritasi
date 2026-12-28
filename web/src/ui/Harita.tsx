@@ -17,10 +17,12 @@ export interface HaritaGiris {
   secili: string | null
   sec: (id: string | null) => void
   katil: () => void
+  /** Bağlantısı şu an sorulan cihaz; haritada işaretlenir. */
+  sorulan?: string
   boyut?: { en: number; boy: number }
 }
 
-export function Harita({ durum, canli, bakis, secili, sec, katil, boyut }: HaritaGiris) {
+export function Harita({ durum, canli, bakis, secili, sec, katil, sorulan, boyut }: HaritaGiris) {
   const kap = useRef<HTMLDivElement>(null)
   const pencere = useBoyut(kap, boyut)
   const [elle, setElle] = useState<number | null>(null)
@@ -44,6 +46,9 @@ export function Harita({ durum, canli, bakis, secili, sec, katil, boyut }: Harit
   const vurgu = akis ?? (iz && merkez && iz !== merkez ? yol(durum, iz, merkez) : null)
   const soluk = (id: string) => vurgu !== null && vurgu.size > 0 && !vurgu.has(id)
   const uclar = test ? [test.fromId, test.toId] : iz && merkez ? [iz, merkez] : []
+  // Ayrıntı açılınca harita kayar ve farenin altına başka cihaz gelebilir; vurgu tıklanan cihazda kalır.
+  const tikla = (id: string) => { setUzerinde(null); sec(id === secili ? null : id) }
+  const alttakiler = new Set(duzen.kablolar.filter(k => k.yon > 0 && k.ust === (modem?.id ?? '')).map(k => k.sinif))
   // Kablo sayısı çok olan haritada önce sönük, sonra vurgulu hatlar çizilir; vurgulanan hep üstte kalır.
   const sirali = vurgu ? [...duzen.kablolar].sort((a, b) => +vurgu.has(a.id) - +vurgu.has(b.id)) : duzen.kablolar
 
@@ -54,14 +59,14 @@ export function Harita({ durum, canli, bakis, secili, sec, katil, boyut }: Harit
           <div className="harita" style={{ width: duzen.en, height: duzen.boy, transform: olcek === 1 ? undefined : `scale(${olcek})` }}>
             <div className="yer" style={{ top: duzen.ufuk }} />
             <p className="yon hava" style={{ top: duzen.ufuk - 34 }} aria-hidden="true">Wi-Fi</p>
-            <p className="yon" style={{ top: duzen.ufuk + 10 }} aria-hidden="true">Kablo</p>
+            <p className="yon" style={{ top: duzen.ufuk + 10, maxWidth: duzen.modem.x - 36 }} aria-hidden="true">{!alttakiler.has('belirsiz') ? 'Kablo' : alttakiler.has('kablo') ? 'Kablo ve bilinmeyen' : 'Bağlantı türü bilinmiyor'}</p>
 
             <svg className="hatlar" width={duzen.en} height={duzen.boy} aria-hidden="true">
               {sirali.map(k => <Hatci key={k.id} k={k} soluk={soluk(k.id)} akis={akis?.get(k.id)} />)}
             </svg>
 
             <button type="button" className={`modem${modem && secili === modem.id ? ' secili' : ''}`} disabled={!modem}
-              style={{ left: duzen.modem.x, top: duzen.modem.y, width: duzen.modem.en, height: duzen.modem.boy }} onClick={() => modem && sec(modem.id === secili ? null : modem.id)}>
+              style={{ left: duzen.modem.x, top: duzen.modem.y, width: duzen.modem.en, height: duzen.modem.boy }} onClick={() => modem && tikla(modem.id)}>
               {duzen.soketler.map(s => <span key={`${s.yon}${s.sinif}${s.ad}`} className={`soket ${s.yon < 0 ? 'ustte' : 'altta'}`} style={{ left: s.x }}><i className={`renk ${s.sinif}`} style={{ width: s.en }} />{s.ad}</span>)}
               <span className="kimlik">
                 <ModemIkon size={30} />
@@ -74,10 +79,10 @@ export function Harita({ durum, canli, bakis, secili, sec, katil, boyut }: Harit
 
             <ul className="dugumler">
               {duzen.dugumler.map(o => (
-                <li key={o.id} className={`dugum${o.kutu ? ' kutu' : ''}${o.yon < 0 ? ' havada' : ''}${o.id === secili ? ' secili' : ''}${test && uclar.includes(o.id) ? ' canli' : ''}${vurgu && soluk(o.id) && !uclar.includes(o.id) ? ' soluk' : ''}`}
+                <li key={o.id} className={`dugum${o.kutu ? ' kutu' : ''}${o.yon < 0 ? ' havada' : ''}${o.id === secili ? ' secili' : ''}${o.id === sorulan ? ' sorulan' : ''}${test && uclar.includes(o.id) ? ' canli' : ''}${vurgu && soluk(o.id) && !uclar.includes(o.id) && o.id !== secili ? ' soluk' : ''}`}
                   style={{ left: o.x - o.en / 2, top: o.y, width: o.en, height: o.boy }}
                   onPointerEnter={() => o.cihaz && setUzerinde(o.id)} onPointerLeave={() => setUzerinde(null)}>
-                  <Cihazi o={o} durum={durum} bakis={bakis} canli={canli} sec={() => sec(o.id === secili ? null : o.id)} katil={katil} />
+                  <Cihazi o={o} durum={durum} bakis={bakis} canli={canli} sec={() => tikla(o.id)} katil={katil} />
                 </li>
               ))}
             </ul>
@@ -95,11 +100,15 @@ export function Harita({ durum, canli, bakis, secili, sec, katil, boyut }: Harit
 
 const OLCEKLER = [0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5]
 
-/** Kendiliğinden: sığan en büyük ölçek, 0,7'nin altına inmeden; yazılar okunur kalsın. Küçülünce yerleşime daha geniş bir pencere düşer. */
+/**
+ * Kendiliğinden: sığan en büyük ölçek, 0,7'nin altına inmeden; yazılar okunur kalsın. Küçülünce yerleşime daha geniş bir pencere düşer.
+ * Az cihazlı ev büyütülür, yoksa geniş pencerenin ortasında küçücük kalırdı; kalabalık evde büyütmek cihazları sıkıştırır.
+ */
 function olcekle(durum: Durum, p: { en: number; boy: number }, elle: number | null) {
   const dene = (olcek: number) => ({ olcek, duzen: yerlestir(durum, { en: p.en / olcek, boy: p.boy / olcek }) })
   if (elle !== null) return dene(elle)
-  const adaylar = [1, 0.9, 0.8, 0.7].map(o => dene(o))
+  const az = durum.devices.filter(c => c.online && !c.isGateway).length + durum.extras.length <= 6
+  const adaylar = [...(az ? [1.3, 1.15] : []), 1, 0.9, 0.8, 0.7].map(o => dene(o))
   return adaylar.find(({ olcek: o, duzen: d }) => d.en * o <= p.en + 1 && d.boy * o <= p.boy + 1) ?? adaylar.at(-1)!
 }
 

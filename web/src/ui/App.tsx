@@ -9,13 +9,13 @@ import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus'
 import { SlidersHorizontalIcon } from '@phosphor-icons/react/dist/csr/SlidersHorizontal'
 import { StopIcon } from '@phosphor-icons/react/dist/csr/Stop'
 import { useBaglanti, type Baglanti } from './baglanti.ts'
-import { adi, hizYaz, once, tahmin } from './bilgi.ts'
-import { Detay } from './Detay.tsx'
+import { adi, hizYaz, once, ortamBelirsiz, tahmin, tekYer } from './bilgi.ts'
+import { Detay, NasilBagli } from './Detay.tsx'
 import { Harita } from './Harita.tsx'
 import { ModemIkon } from './ikon.tsx'
 import { AyarPaneli, KatPaneli, ModemPaneli } from './Paneller.tsx'
 import { Tablo } from './Tablo.tsx'
-import type { Durum, Komut } from './tip.ts'
+import type { Cihaz, Durum, Komut } from './tip.ts'
 
 export function App() {
   return <Ekran {...useBaglanti()} />
@@ -29,6 +29,7 @@ export function Ekran({ durum, canli, yanit, kopuk, yolla, baslangic = {} }: Bag
   const [secili, sec] = useState<string | null>(baslangic.secili ?? null)
   const [bakis, setBakis] = useState<string | null>(baslangic.bakis ?? null)
   const [panel, setPanel] = useState<PanelAdi | null>(baslangic.panel ?? null)
+  const [gecilen, setGecilen] = useState<string[]>([])
 
   useEffect(() => {
     const kapat = (e: KeyboardEvent) => { if (e.key === 'Escape' && !panel) sec(null) }
@@ -44,6 +45,7 @@ export function Ekran({ durum, canli, yanit, kopuk, yolla, baslangic = {} }: Bag
   const uclar = durum.devices.filter(d => d.online && durum.peers.some(p => p.deviceId === d.id))
   const bos = durum.devices.length === 0
   const haritada = sekme === 'harita' && !durum.problem && !bos
+  const sorular = sorulacaklar(durum, gecilen, secili)
 
   return (
     <div className={`uygulama${haritada ? ' haritada' : ''}`}>
@@ -64,7 +66,7 @@ export function Ekran({ durum, canli, yanit, kopuk, yolla, baslangic = {} }: Bag
 
       <div className="govde">
         <main>
-          <Ipucu durum={durum} yolla={yolla} ac={setPanel} />
+          <Ipucu durum={durum} yolla={yolla} ac={setPanel} sorular={sorular} gec={id => setGecilen(g => [...g, id])} />
           {durum.problem ? <div className="bosHal"><h2>{durum.problem}</h2><button type="button" className="ana-dugme" onClick={() => yolla({ do: 'tara' })}>Yeniden dene</button></div>
             : bos ? <div className="bosHal"><h2>{durum.scan?.phase ?? 'Cihazlar aranıyor'}</h2><p>İlk tarama genelde yarım dakikadan kısa sürer.</p>{durum.scan && <progress value={durum.scan.step} max={Math.max(1, durum.scan.steps)} aria-label="Tarama ilerlemesi" />}</div>
             : sekme === 'tablo' ? <div className="sayfa"><Tablo durum={durum} olc={(id, to) => yolla({ do: 'olc', id, to })} katil={() => setPanel('kat')} /></div>
@@ -79,7 +81,7 @@ export function Ekran({ durum, canli, yanit, kopuk, yolla, baslangic = {} }: Bag
                   <span>Mbps</span>
                   <Cevrimdisi durum={durum} sec={sec} />
                 </div>
-                <Harita durum={durum} canli={canli} bakis={bakisGecerli} secili={secili} sec={sec} katil={() => setPanel('kat')} boyut={baslangic.boyut} />
+                <Harita durum={durum} canli={canli} bakis={bakisGecerli} secili={secili} sec={sec} katil={() => setPanel('kat')} sorulan={sorular[0]?.id} boyut={baslangic.boyut} />
               </>
             )}
           {durum.test ? <Olcum durum={durum} canli={canli} yolla={yolla} gecmis={baslangic.gecmis} /> : haritada && <Lejant durum={durum} />}
@@ -87,10 +89,10 @@ export function Ekran({ durum, canli, yanit, kopuk, yolla, baslangic = {} }: Bag
         {cihaz && <Detay durum={durum} cihaz={cihaz} yolla={yolla} sec={sec} kapat={() => sec(null)} katil={() => setPanel('kat')} />}
       </div>
 
-      {panel === 'kat' && <KatPaneli durum={durum} yolla={yolla} kapat={() => setPanel(null)} />}
+      {panel === 'kat' && <KatPaneli durum={durum} yolla={yolla} yanit={yanit} kapat={() => setPanel(null)} />}
       {panel === 'modem' && <ModemPaneli durum={durum} yolla={yolla} yanit={yanit} kapat={() => setPanel(null)} />}
       {panel === 'ayar' && <AyarPaneli durum={durum} yolla={yolla} kapat={() => setPanel(null)} />}
-      <Bildirim yanit={yanit} panelde={panel === 'modem'} />
+      <Bildirim yanit={yanit} panelde={panel === 'modem' || (panel === 'kat' && yanit?.do === 'guvenlikDuvari')} />
     </div>
   )
 }
@@ -142,10 +144,30 @@ function Cevrimdisi({ durum, sec }: { durum: Durum; sec: (id: string) => void })
   )
 }
 
+/** Modem okunamıyorsa cihazlar teker teker sorulur. Okunabiliyorsa sorulmaz: modem hepsini bir kerede ve kesin söyler. */
+function sorulacaklar(d: Durum, gecilen: string[], secili: string | null): Cihaz[] {
+  if (d.scan || d.problem || d.router.source || d.router.readerId || !tekYer(d) || !d.devices.some(c => c.isGateway)) return []
+  // Ayrıntısı açık cihaz önce sorulur; yukarıda başka, yanda başka cihaz sorulmasın.
+  return d.devices.filter(c => ortamBelirsiz(d, c) && !gecilen.includes(c.id)).sort((a, b) => +(b.id === secili) - +(a.id === secili))
+}
+
 /** Aynı anda en fazla bir ipucu; en çok fark yaratanı. */
-function Ipucu({ durum: d, yolla, ac }: { durum: Durum; yolla: (k: Komut) => void; ac: (p: PanelAdi) => void }) {
+function Ipucu({ durum: d, yolla, ac, sorular, gec }: { durum: Durum; yolla: (k: Komut) => void; ac: (p: PanelAdi) => void; sorular: Cihaz[]; gec: (id: string) => void }) {
   if (d.scan || d.problem) return null
-  const belirsiz = d.links.filter(l => d.devices.some(c => c.id === l.deviceId && c.online) && tahmin(l)).length
+  const soru = sorular[0]
+  if (soru) return (
+    <div className="ipucu">
+      <p><b>{adi(soru)}</b> modeme nasıl bağlı?{sorular.length > 1 && <small> {sorular.length} cihaz soruluyor</small>}</p>
+      <div className="yanitlar" key={soru.id}>
+        <NasilBagli durum={d} id={soru.id} yolla={yolla} />
+        <button type="button" className="kucuk sessiz" onClick={() => gec(soru.id)}>Bilmiyorum</button>
+      </div>
+    </div>
+  )
+  // Başka bağlanılacak yer yoksa yalnızca türü bilinmeyenler sayılır; modeme bağlı sayılmaları yeterince güvenli.
+  const belirsiz = d.router.readerId || !tekYer(d)
+    ? d.links.filter(l => d.devices.some(c => c.id === l.deviceId && c.online) && tahmin(l)).length
+    : d.devices.filter(c => ortamBelirsiz(d, c)).length
   if (belirsiz > 0 && !d.router.source) return <p className="ipucu"><span>{belirsiz} cihazın bağlantısı tahmin; haritada kesik çizgiyle duruyor. Modemden okununca kesinleşir.</span><button type="button" className="kucuk" onClick={() => ac('modem')}>Modemden oku</button></p>
   if (d.adapter?.locationBlocked) return <p className="ipucu"><span>Windows konum izni kapalı olduğu için bu bilgisayarın hangi Wi-Fi yayınına bağlı olduğu okunamıyor.</span><button type="button" className="kucuk" onClick={() => yolla({ do: 'konumAyari' })}>İzin sayfasını aç</button></p>
   if (d.adapter?.medium === 'Wifi') return <p className="ipucu"><span>Bu bilgisayar Wi-Fi'da olduğu için ölçümler onun Wi-Fi hızıyla sınırlı. Modeme kabloyla bağlarsan her cihazın kendi hızı çıkar.</span></p>

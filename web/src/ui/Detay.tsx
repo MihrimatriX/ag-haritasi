@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple'
 import { XIcon } from '@phosphor-icons/react/dist/csr/X'
-import { adi, hizi, KUTULAR, msYaz, olculebilir, once, oranYaz, ortamAdi, ortamSinifi, tahmin, TURLER, turu, YONTEMLER } from './bilgi.ts'
+import { adi, hizi, KUTULAR, msYaz, olculebilir, once, oranYaz, ortamAdi, ortamBelirsiz, ortamSinifi, tahmin, tekYer, TURLER, turu, YONTEMLER } from './bilgi.ts'
 import { kalinlik } from './duzen.ts'
 import { Hizi } from './Harita.tsx'
 import { TurIkon } from './ikon.tsx'
@@ -26,6 +26,9 @@ export function Detay({ durum, cihaz: c, yolla, sec, kapat, katil }: { durum: Du
       {!c.isGateway && (
         <section>
           <Guzergah durum={durum} c={c} sec={sec} />
+          {tekYer(durum) && ortamBelirsiz(durum, c) && (
+            <div className="nasil"><p>Modeme nasıl bağlı?</p><NasilBagli durum={durum} id={c.id} yolla={yolla} /></div>
+          )}
           {yavasKablo && <p className="uyari">Bu kablo {oranYaz(hat!.linkRateDown!)} ile çalışıyor. Sınır cihazın ağ girişi ya da kablonun kendisi olabilir.</p>}
           <details><summary>Neden böyle çizildi</summary>
             <ul>
@@ -79,6 +82,14 @@ export function Detay({ durum, cihaz: c, yolla, sec, kapat, katil }: { durum: Du
       </section>
     </aside>
   )
+}
+
+/** Kabloyu ya da Wi-Fi'ı kullanıcıdan öğrenir; cevap elle düzeltme gibi saklanır ve oradan geri alınır. */
+export function NasilBagli({ durum, id, yolla }: { durum: Durum; id: string; yolla: (k: Komut) => void }) {
+  const modem = durum.devices.find(d => d.isGateway)?.id
+  return (['Wired', 'Wifi'] as const).map(medium => (
+    <button key={medium} type="button" className="kucuk" onClick={() => yolla({ do: 'bagla', id, to: modem, medium })}>{medium === 'Wired' ? 'Kabloyla' : 'Wi-Fi ile'}</button>
+  ))
 }
 
 /** Modemden bu cihaza kadar geçilen duraklar; aradaki çizgi haritadakiyle aynı renkte ve kalınlıkta. */
@@ -142,7 +153,7 @@ function AdDuzenle({ c, yolla }: { c: Cihaz; yolla: (k: Komut) => void }) {
 
 const ORTAMLAR: { deger: string; ad: string; medium: Ortam; band?: string }[] = [
   { deger: 'kablo', ad: 'Kablo', medium: 'Wired' }, { deger: '5', ad: 'Wi-Fi 5 GHz', medium: 'Wifi', band: '5' }, { deger: '2.4', ad: 'Wi-Fi 2,4 GHz', medium: 'Wifi', band: '2.4' },
-  { deger: '6', ad: 'Wi-Fi 6 GHz', medium: 'Wifi', band: '6' }, { deger: 'elektrik', ad: 'Elektrik hattı adaptörü', medium: 'Powerline' },
+  { deger: '6', ad: 'Wi-Fi 6 GHz', medium: 'Wifi', band: '6' }, { deger: 'wifi', ad: 'Wi-Fi, bandını bilmiyorum', medium: 'Wifi' }, { deger: 'elektrik', ad: 'Elektrik hattı adaptörü', medium: 'Powerline' },
 ]
 
 function ElleBagla({ durum, c, yolla }: { durum: Durum; c: Cihaz; yolla: (k: Komut) => void }) {

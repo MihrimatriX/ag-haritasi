@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { kisaUretici } from '../src/ui/bilgi.ts'
 import { yerlestir, type Duzen, type Kablo } from '../src/ui/duzen.ts'
 
 const veri = (ad: string) => JSON.parse(readFileSync(new URL(`../../benzetim/ornek/${ad}.json`, import.meta.url), 'utf8'))
@@ -61,6 +62,11 @@ test('modem yokken ve tek cihazda da çizilir', () => {
   const d = veri('modem')
   denetle(yerlestir({ ...d, devices: d.devices.filter((c: any) => !c.isGateway) }, PENCERELER[0]!), 'modemsiz')
   denetle(yerlestir({ ...d, devices: d.devices.filter((c: any) => c.isGateway || c.isSelf) }, PENCERELER[0]!), 'tek')
+})
+
+test('üretici adı kısalır ama boş kalmaz', () => {
+  assert.deepEqual(['Shenzhen iComm Semiconductor', 'TP-Link Systems Inc.', 'Samsung', 'Hui Zhou Gaoshengda Technology Co.,LTD'].map(kisaUretici),
+    ['iComm', 'TP-Link', 'Samsung', 'Hui Zhou Gaoshengda'])
 })
 
 test('üst yarıda Wi-Fi, alt yarıda kablo ve belirsizler durur', () => {

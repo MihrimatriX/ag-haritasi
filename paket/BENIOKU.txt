@@ -21,6 +21,7 @@ Bunu kesin olarak yalnızca modem bilir. "Modemden oku" düğmesi:
 - Keenetic: modemin kullanıcı adı ve parolasıyla kendisi okur.
 - FRITZ!Box: parolasız okur, modemde uygulama erişimi açık olmalı.
 - Öteki modemler: modemin "bağlı cihazlar" sayfasını kopyala, uygulamaya yapıştır.
+Modem okunamıyorsa program, bilemediği cihazları haritanın üstünde tek tek sorar: kabloyla mı, Wi-Fi ile mi.
 Hiçbiri yapılmazsa harita tahmin yürütür, tahmin olan bağlantıyı kesik çizgiyle gösterir.
 Yanlış olanı cihaza tıklayıp elle düzeltebilirsin.
 
@@ -51,7 +52,7 @@ NE DENENDİ
   çıkabildi, bu yüzden "en az" diye gösterilir.
 - Windows programı, Windows'u taklit eden bir ortamda (Wine) aynı sanal ağda: 11 cihazı
   buldu, 13 hattı ölçtü, ikinci bilgisayar olarak katıldı, modem parolasını şifreli sakladı.
-- 76 otomatik test.
+- 84 otomatik test.
 
 NE DENENMEDİ
 - Gerçek Windows'ta güvenlik duvarı izni ("İzin ver").

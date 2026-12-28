@@ -10,7 +10,14 @@ export const YONTEMLER: Record<Yontem, string> = {
 export const KUTULAR: Tur[] = ['AccessPoint', 'Switch', 'Router']
 
 export const turu = (c: Cihaz) => c.customKind ?? c.kind
-export const adi = (c: Cihaz) => c.customName ?? c.name ?? c.model ?? (turu(c) !== 'Unknown' ? TURLER[turu(c)] : c.vendor ? `${c.vendor} cihazı` : c.ip)
+export const adi = (c: Cihaz) => c.customName ?? c.name ?? c.model ?? (turu(c) !== 'Unknown' ? TURLER[turu(c)] : c.vendor ? `${kisaUretici(c.vendor)} cihazı` : c.ip)
+
+/** "Shenzhen iComm Semiconductor" yerine "iComm": şehir ve şirket türü adı uzatır, tanımaya yaramaz. */
+export function kisaUretici(v: string): string {
+  const z = v.replace(/^(shenzhen|guangdong|dongguan|guangzhou|hangzhou|zhejiang|beijing|shanghai|xiamen|sichuan|wuhan)\s+/i, '')
+    .replace(/([\s.,]+(semiconductors?|technolog(y|ies)|electronics?|communications?|microelectronics|international|corporation|systems|group|ltd|inc|corp|co))+[\s.,]*$/i, '')
+  return z.length > 1 ? z : v
+}
 
 /** Adın altına yazılacak model ya da üretici; adda zaten geçen kısım yinelenmez. */
 export function modeli(c: Cihaz): string | undefined {
@@ -38,6 +45,15 @@ export function ortamAdi(m: Ortam, band?: string): string {
 export const ortamSinifi = (m: Ortam, band?: string) => m === 'Wired' || m === 'Powerline' ? 'kablo' : m === 'Wifi' ? (band === '5' ? 'g5' : band === '6' ? 'g6' : band === '2.4' ? 'g2' : 'wifi') : 'belirsiz'
 
 export const tahmin = (h: Hat | undefined) => !h || h.mediumCertainty === 'Guess' || h.mediumCertainty === 'None' || h.parentCertainty === 'Guess' || h.parentCertainty === 'None'
+
+/** Ağda modemden başka bağlanılacak yer görünmüyor mu? O zaman tek soru kalır: kablo mu, Wi-Fi mi. */
+export const tekYer = (d: Durum) => d.extras.length === 0 && !d.devices.some(c => c.online && !c.isGateway && KUTULAR.includes(turu(c)))
+/** Kablo mu Wi-Fi mi olduğu bilinmeyen ya da yalnızca tahmin edilen cihaz mı? Bu bilgisayar kendi bağlantısını bilir. */
+export function ortamBelirsiz(d: Durum, c: Cihaz): boolean {
+  if (!c.online || c.isGateway || c.isSelf) return false
+  const k = d.links.find(l => l.deviceId === c.id)?.mediumCertainty ?? 'None'
+  return k === 'None' || k === 'Guess'
+}
 
 /** Bir satırda gösterilecek hız. Kesin değilse "en az" diye okunur. */
 export interface Hiz { inen?: number; cikan?: number; inenKesin: boolean; cikanKesin: boolean; olcum?: Olcum }

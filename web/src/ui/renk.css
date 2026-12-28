@@ -17,10 +17,12 @@
   --dugmeYazi: #ffffff;
   --uyari: #8a3a10;
   --uyariZemin: #fbeee4;
+  --olumlu: #1d6b35;
   --kablo: #1b4fb0;
   --g5: #b3215e;
   --g2: #b07d08;
   --g6: #12938d;
+  --wifi: #2c721a;
   --bilinmez: #7d8a95;
   --k1: #eef3fb; --k2: #dbe6f8; --k3: #c3d6f4; --k4: #a6c3ef; --k5: #86ade8;
 }
@@ -43,10 +45,12 @@
     --dugmeYazi: #14202b;
     --uyari: #f3b48c;
     --uyariZemin: #33231a;
+    --olumlu: #7fd19a;
     --kablo: #4f86f0;
     --g5: #c9407c;
     --g2: #c79322;
     --g6: #1fb0a0;
+    --wifi: #3f842e;
     --bilinmez: #82909c;
     --k1: #1a2432; --k2: #1d2f4a; --k3: #203b63; --k4: #24497f; --k5: #28589d;
   }

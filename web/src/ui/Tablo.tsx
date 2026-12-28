@@ -20,7 +20,7 @@ export function Tablo({ durum, olc, katil }: { durum: Durum; olc: (a: string, b:
   return (
     <div className="tabloKap">
       <table className="hizTablosu">
-        <caption>Her hücrede önce soldaki cihaza inen, sonra ondan çıkan hız var; birim Mbps. Bir hücreye basınca o hız yeniden ölçülür.</caption>
+        <caption>Her hücrede önce soldaki cihaza inen, sonra ondan çıkan hız var; birim Mbps. İkisi aynıysa bir kez yazılır. Bir hücreye basınca o hız yeniden ölçülür.</caption>
         <thead><tr><th scope="col">Cihaz</th>{uclar.map(u => <th scope="col" key={u.id}>{u.isGateway ? 'Modem' : adi(u)}</th>)}</tr></thead>
         <tbody>
           {satirlar.map(c => (
@@ -34,10 +34,11 @@ export function Tablo({ durum, olc, katil }: { durum: Durum; olc: (a: string, b:
                 const degerler = [h?.inen, h?.cikan].filter(x => x !== undefined)
                 if (!degerler.length) return <td key={u.id}><button type="button" className="hucre bos" disabled={!olur} title={h?.olcum?.error} onClick={() => olur && olc(...olur)}>{su ? 'Ölçülüyor' : h?.olcum?.error ? 'Ölçülemedi' : olur ? 'Ölç' : '–'}</button></td>
                 const kesin = h!.inenKesin && h!.cikanKesin
+                const [inen, cikan] = [h!.inen, h!.cikan].map(x => x === undefined ? '–' : hizYaz(x))
                 return (
                   <td key={u.id}>
                     <button type="button" className={`hucre k${kademe(Math.min(...degerler))}`} disabled={!olur} onClick={() => olur && olc(...olur)}>
-                      {su ? 'Ölçülüyor' : <>{!kesin && <small>en az </small>}{h!.inen === undefined ? '–' : hizYaz(h!.inen)}<i>/</i>{h!.cikan === undefined ? '–' : hizYaz(h!.cikan)}</>}
+                      {su ? 'Ölçülüyor' : <>{!kesin && <small>en az </small>}{inen}{inen !== cikan && <><i>/</i>{cikan}</>}</>}
                     </button>
                   </td>
                 )

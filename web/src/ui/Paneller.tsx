@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle'
 import { XIcon } from '@phosphor-icons/react/dist/csr/X'
 import { encode } from 'uqr'
 import { adi, once } from './bilgi.ts'
@@ -20,8 +21,9 @@ export function Panel({ baslik, kapat, children }: { baslik: string; kapat: () =
     if (e.shiftKey && (document.activeElement === ilk || document.activeElement === kutu.current)) { e.preventDefault(); son?.focus() }
     else if (!e.shiftKey && document.activeElement === son) { e.preventDefault(); ilk?.focus() }
   }
+  // Dışına tıklamak kapatmaz: yarım kalan izin isteği ya da yapıştırılan liste yanlış bir tıklamayla kaybolmasın.
   return (
-    <div className="ortu" onPointerDown={e => { if (e.target === e.currentTarget) kapat() }}>
+    <div className="ortu">
       <div className="panel" role="dialog" aria-modal="true" aria-label={baslik} tabIndex={-1} ref={kutu} onKeyDown={dolas}>
         <header><h2>{baslik}</h2><button type="button" className="simge" onClick={kapat} aria-label="Kapat"><XIcon size={18} /></button></header>
         {children}
@@ -47,35 +49,54 @@ export function KareKod({ metin, boy = 208 }: { metin: string; boy?: number }) {
   return <svg className="kareKod" width={boy} height={boy} viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" role="img" aria-label={`${metin} adresinin kare kodu`}><rect width={n} height={n} fill="#fff" /><path d={yol} fill="#14202b" /></svg>
 }
 
-export function KatPaneli({ durum, yolla, kapat }: { durum: Durum; yolla: (k: Komut) => void; kapat: () => void }) {
+/** Windows güvenlik duvarı izni. Sonucu bu adımın içinde yazar; kullanıcı neyin olduğunu başka yerde aramaz. */
+function IzinAdimi({ durum, yolla, yanit }: { durum: Durum; yolla: (k: Komut) => void; yanit: (Yanit & { no: number }) | null }) {
+  const [istek, setIstek] = useState<'yok' | 'bekliyor' | 'red' | 'tamam'>('yok')
+  const [baslangic] = useState(yanit?.no ?? 0)
+  useEffect(() => { if (yanit?.do === 'guvenlikDuvari' && yanit.no > baslangic) setIstek(yanit.ok ? 'tamam' : 'red') }, [yanit])
+  if (durum.firewallOpened || istek === 'tamam') return <li className="bitti"><h3>Windows izni verildi<CheckCircleIcon size={20} weight="fill" aria-hidden /></h3></li>
+  const bekliyor = istek === 'bekliyor'
+  return (
+    <li>
+      <h3>Windows'tan izin al</h3>
+      {bekliyor
+        ? <p role="status">Windows'un açtığı pencerede <b>Evet</b>'e bas. Pencereyi görmüyorsan görev çubuğundaki kalkan simgesine tıkla.</p>
+        : <p>Güvenlik duvarı öteki cihazların bu bilgisayara ulaşmasını engelliyor olabilir. İzin yalnızca bu uygulamaya ve yalnızca aynı ağdaki cihazlar için verilir. Windows onay isterken soran programı "Windows Komut İşlemcisi" diye gösterir.</p>}
+      {istek === 'red' && <p className="uyari" role="alert">İzin verilmedi. Windows'un sorduğu pencerede Evet'e basman gerekiyor.</p>}
+      <button type="button" className="ana-dugme" disabled={bekliyor} onClick={() => { setIstek('bekliyor'); yolla({ do: 'guvenlikDuvari' }) }}>{bekliyor ? 'Onay bekleniyor' : istek === 'red' ? 'Yeniden dene' : 'İzin ver'}</button>
+    </li>
+  )
+}
+
+export function KatPaneli({ durum, yolla, yanit, kapat }: { durum: Durum; yolla: (k: Komut) => void; yanit: (Yanit & { no: number }) | null; kapat: () => void }) {
   const [kopya, setKopya] = useState(false)
   const url = durum.joinUrl
   const katilanlar = durum.peers.filter(p => p.kind !== 'Self').map(p => durum.devices.find(d => d.id === p.deviceId)).filter(d => d !== undefined)
-  const duvar = durum.isWindows && !durum.firewallOpened
   return (
     <Panel baslik="Cihaz kat" kapat={kapat}>
-      {duvar && (
-        <div className="adim">
-          <p><b>Önce Windows'tan izin iste.</b> Güvenlik duvarı şu an öteki cihazların bu bilgisayara ulaşmasını engelliyor olabilir. İzin yalnızca bu uygulamaya ve yalnızca aynı ağdaki cihazlar için verilir.</p>
-          <button type="button" className="ana-dugme" onClick={() => yolla({ do: 'guvenlikDuvari' })}>İzin ver</button>
-        </div>
-      )}
-      {url ? (
-        <div className="kat">
-          <KareKod metin={url} />
-          <div>
-            <h3>Telefon, tablet, TV</h3>
-            <p>Kodu kamerayla okut ya da tarayıcıya adresi yaz. Kurulum yok; ölçüm bitene kadar sayfa açık kalsın.</p>
-            <p className="adres"><code>{url.replace('http://', '')}</code>
-              <button type="button" className="kucuk" onClick={() => { void navigator.clipboard?.writeText(url).then(() => setKopya(true)) }}>{kopya ? 'Kopyalandı' : 'Kopyala'}</button></p>
-            <h3>Başka bir bilgisayar</h3>
-            <p>{durum.hasAgentDownload
-              ? 'Aynı adresi orada aç ve sayfadaki programı indir. Tarayıcıdan da katılabilir ama program daha doğru ölçer. Program imzasız olduğu için Windows ilk açılışta uyarı gösterebilir.'
-              : 'Aynı adresi orada aç; sayfa açık kaldığı sürece ölçüme katılır.'}</p>
+      {url ? <ol className="adimlar">
+        {durum.isWindows && <IzinAdimi durum={durum} yolla={yolla} yanit={yanit} />}
+        <li>
+          <h3>Sayfayı öteki cihazda aç</h3>
+          <div className="kat">
+            <KareKod metin={url} boy={176} />
+            <div>
+              <h4>Telefon, tablet, TV</h4>
+              <p>Aynı Wi-Fi'dayken kodu kamerayla okut ya da adresi tarayıcıya yaz. Kurulum yok.</p>
+              <p className="adres"><code>{url.replace('http://', '')}</code>
+                <button type="button" className="kucuk" onClick={() => { void navigator.clipboard?.writeText(url).then(() => setKopya(true)) }}>{kopya ? 'Kopyalandı' : 'Kopyala'}</button></p>
+              <h4>Başka bir bilgisayar</h4>
+              <p>{durum.hasAgentDownload
+                ? 'Aynı adresi orada aç ve sayfadaki programı indir. Tarayıcıdan da katılabilir ama program daha doğru ölçer. Program imzasız olduğu için Windows ilk açılışta uyarı gösterebilir.'
+                : 'Aynı adresi orada aç; sayfa açık kaldığı sürece ölçüme katılır.'}</p>
+            </div>
           </div>
-        </div>
-      ) : <p>Ağ bağlantısı bulununca katılma adresi burada çıkar.</p>}
-      {katilanlar.length > 0 && <p className="katilanlar">Şu an katılanlar: <b>{katilanlar.map(adi).join(', ')}</b></p>}
+        </li>
+        <li className={katilanlar.length ? 'bitti' : undefined}>
+          <h3>{katilanlar.length ? <>Katıldı<CheckCircleIcon size={20} weight="fill" aria-hidden /></> : 'Ölçüm bitene kadar sayfayı açık tut'}</h3>
+          <p role="status">{katilanlar.length ? <><b>{katilanlar.map(adi).join(', ')}</b> ölçüme hazır. Ölçüm bitene kadar sayfa orada açık kalsın.</> : 'Henüz katılan yok. Sayfa öteki cihazda açılınca adı burada görünür.'}</p>
+        </li>
+      </ol> : <p>Ağ bağlantısı bulununca katılma adresi burada çıkar.</p>}
     </Panel>
   )
 }
