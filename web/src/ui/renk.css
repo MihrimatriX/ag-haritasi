@@ -1,0 +1,53 @@
+:root {
+  color-scheme: light dark;
+  --zemin: #eceff2;
+  --yuzey: #ffffff;
+  --yuzey2: #f3f5f7;
+  --murekkep: #14202b;
+  --ikincil: #4c5b68;
+  --cizgi: #d5dce2;
+  --secim: #e6ecf1;
+  --gok: #f0f4f7;
+  --yer: #e1e7ec;
+  --modem: #14202b;
+  --modemUst: #22313f;
+  --modemYazi: #ffffff;
+  --igne: #c8321f;
+  --dugme: #14202b;
+  --dugmeYazi: #ffffff;
+  --uyari: #8a3a10;
+  --uyariZemin: #fbeee4;
+  --kablo: #1b4fb0;
+  --g5: #b3215e;
+  --g2: #b07d08;
+  --g6: #12938d;
+  --bilinmez: #7d8a95;
+  --k1: #eef3fb; --k2: #dbe6f8; --k3: #c3d6f4; --k4: #a6c3ef; --k5: #86ade8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --zemin: #10151a;
+    --yuzey: #161c22;
+    --yuzey2: #1e262d;
+    --murekkep: #e9eef2;
+    --ikincil: #a5b2bd;
+    --cizgi: #2f3a43;
+    --secim: #26313a;
+    --gok: #161d24;
+    --yer: #0e1318;
+    --modem: #2d3a45;
+    --modemUst: #384753;
+    --modemYazi: #ffffff;
+    --igne: #ff7a66;
+    --dugme: #e9eef2;
+    --dugmeYazi: #14202b;
+    --uyari: #f3b48c;
+    --uyariZemin: #33231a;
+    --kablo: #4f86f0;
+    --g5: #c9407c;
+    --g2: #c79322;
+    --g6: #1fb0a0;
+    --bilinmez: #82909c;
+    --k1: #1a2432; --k2: #1d2f4a; --k3: #203b63; --k4: #24497f; --k5: #28589d;
+  }
+}

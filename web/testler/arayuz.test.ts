@@ -31,7 +31,7 @@ const yaz = async (el: any, deger: string) => {
   el.dispatchEvent(new w.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); await bekle()
 }
 const tus = async (el: any, key: string) => { el.dispatchEvent(new w.KeyboardEvent('keydown', { key, bubbles: true })); await bekle() }
-const satir = (ad: string) => $$('.satir').find(x => x.querySelector('b').textContent === ad)
+const dugum = (ad: string) => $$('.dugum').find(x => x.querySelector('.ad b').textContent === ad)
 const son = () => giden.at(-1)
 
 before(async () => { w.eval(`(()=>{${kod}})()`); await bekle(60) })
@@ -41,32 +41,34 @@ test('ilk veri gelene kadar açılış, sonra bütün cihazlar', async () => {
   assert.match($('#kok').textContent, /Açılıyor/)
   await yolla({ state: veri('modem') })
   const d = veri('modem')
-  assert.equal($$('.satir').length, d.devices.filter((c: any) => c.online && !c.isGateway).length)
-  assert.equal($$('svg.demet .hat').length, $$('.satir').length)
+  assert.equal($$('.dugum').length, d.devices.filter((c: any) => c.online && !c.isGateway).length)
+  assert.equal($$('svg.hatlar .hat').length, $$('.dugum').length)
   assert.match($('.modem').textContent, /Keenetic Hopper/)
 })
 
-test('kablolar birbirini kesmez ve satırına oturur', () => {
-  const yollar = $$('svg.demet .hat path').map(p => p.getAttribute('d').match(/M([\d.]+) ([\d.]+)V([\d.]+)/).slice(1).map(Number))
-  const [ana] = [yollar.filter(y => y[1] === yollar[0][1])]
-  for (let i = 1; i < ana.length; i++) { assert.ok(ana[i][0] < ana[i - 1][0], 'sonraki kablo daha solda'); assert.ok(ana[i][2] > ana[i - 1][2], 've daha aşağı iniyor') }
-  $$('.satir').forEach((s, i) => {
-    const uc = $$('svg.demet .hat .uc')[i]
-    const orta = Number(uc.getAttribute('y')) + Number(uc.getAttribute('height')) / 2
-    assert.ok(Math.abs(orta - (parseFloat(s.style.top) + parseFloat(s.style.height) / 2)) < 0.6)
-  })
+test('modemin soketleri bandı ve girişi söyler', () => {
+  assert.deepEqual($$('.soket.ustte').map(x => x.textContent), ['5 GHz', '2,4 GHz'])
+  assert.deepEqual($$('.soket.altta').map(x => x.textContent), ['LAN 1', 'LAN 2', 'LAN 3'])
+})
+
+test('yakınlaştırma ölçeği değiştirir, Sığdır geri alır', async () => {
+  const olcek = () => $('.harita').style.transform
+  const once = olcek()
+  await bas($('[aria-label="Yakınlaştır"]')); assert.notEqual(olcek(), once)
+  await bas(dugme('Sığdır')); assert.equal(olcek(), once)
+  assert.ok(!$$('.yakinlik button').some(x => x.textContent === 'Sığdır'))
 })
 
 test('sayılar ölçümden gelir; alt sınırlar "en az" ile yazılır', () => {
-  const tv = satir('Salon TV'), lap = satir('LAPTOP-AFU'), yaz = satir('EPSON-L3250')
-  assert.match(tv.querySelector('.sayi').textContent, /^en az 9\d$/)
-  assert.match(lap.querySelector('.sayi').textContent, /^\d{3}$/)
+  const tv = dugum('Salon TV'), lap = dugum('LAPTOP-7QK2'), yaz = dugum('EPSON-L3250')
+  assert.match(tv.querySelector('.hizi').textContent, /^en az9\d$/)
+  assert.deepEqual([...lap.querySelectorAll('.hizi span')].map((x: any) => x.getAttribute('aria-label')), ['inen 294', 'çıkan 290'])
   assert.match(yaz.textContent, /Ölçüme kapalı/)
-  assert.equal(yaz.querySelectorAll('.sayi:not(.oran)').length, 0)
+  assert.equal(yaz.querySelectorAll('.hizi').length, 0)
 })
 
 test('ayrıntı açılır, ad ve tür değişir, elle bağlanır', async () => {
-  await bas(satir('Salon TV').querySelector('.ana'))
+  await bas(dugum('Salon TV').querySelector('.ana'))
   assert.match($('.detay').textContent, /8C:79:F5:10:AA:21/)
   assert.match($('.detay').textContent, /Bu kablo 100 Mbps ile çalışıyor/)
   await bas($('.detay [aria-label="Adını değiştir"]'))
@@ -86,12 +88,12 @@ test('ayrıntı açılır, ad ve tür değişir, elle bağlanır', async () => {
 })
 
 test('bakış noktası değişince o cihazla arasındaki hız gösterilir', async () => {
-  const d = veri('modem'), lap = d.devices.find((c: any) => c.name === 'LAPTOP-AFU'), tel = d.devices.find((c: any) => c.name === 'Galaxy-S24')
+  const d = veri('modem'), lap = d.devices.find((c: any) => c.name === 'LAPTOP-7QK2'), tel = d.devices.find((c: any) => c.name === 'Galaxy-S24')
   const o = d.measurements.find((m: any) => [m.fromId, m.toId].includes(lap.id) && [m.fromId, m.toId].includes(tel.id))
   await yaz($('#bakis'), lap.id)
-  const beklenen = Math.round(o.toId === tel.id ? o.forwardMbps : o.backwardMbps)
-  assert.equal(satir('Galaxy-S24').querySelector('.sayi').textContent, String(beklenen))
-  assert.match(satir('LAPTOP-AFU').textContent, /buradan bakılıyor/)
+  const [inen, cikan] = (o.toId === tel.id ? [o.forwardMbps, o.backwardMbps] : [o.backwardMbps, o.forwardMbps]).map(Math.round)
+  assert.deepEqual([...dugum('Galaxy-S24').querySelectorAll('.hizi span')].map((x: any) => x.getAttribute('aria-label')), [`inen ${inen}`, `çıkan ${cikan}`])
+  assert.match(dugum('LAPTOP-7QK2').textContent, /Buradan bakılıyor/)
   await yaz($('#bakis'), '')
 })
 
@@ -108,12 +110,16 @@ test('ölçüm sürerken kim ölçülüyor görünür ve durdurulur', async () =
   const d = veri('modem'), test = { fromId: '04:42:1A:7C:22:10', toId: 'A2:5B:71:0E:44:31', method: 'Browser', forward: true }
   await yolla({ state: { ...d, test, testsLeft: 3, testsDone: 2 } })
   await yolla({ live: { ...test, mbps: 181.6 } })
-  assert.match($('.suruyor').textContent, /MASAUSTU → Galaxy-S24182 Mbps/)
-  assert.equal(satir('Galaxy-S24').querySelector('.sayi').textContent, '182')
+  assert.equal($('.olcum .anlik').textContent, '182 Mbps')
+  assert.deepEqual($$('.olcum .kim b').map(b => b.textContent), ['MASAUSTU', 'Galaxy-S24'])
+  assert.equal($('.olcum .ilerleme').textContent, '3 / 5')
+  assert.equal(dugum('Galaxy-S24').querySelector('.oynar').textContent, '182')
+  await yolla({ live: { ...test, mbps: 190 } }); assert.ok($('.iz .cizgi'), 'ikinci örnekten sonra çizgi çizilir')
+  assert.deepEqual($$('.dugum.soluk').length, $$('.dugum').length - 2)
   assert.equal($$('path.akis').length, 2)
-  assert.deepEqual($$('path.akis').map(p => p.getAttribute('class')).sort(), ['akis asagi', 'akis yukari'])
+  assert.deepEqual($$('path.akis').map(p => p.getAttribute('class')).sort(), ['akis cihaza', 'akis modeme'])
   await bas(dugme('Durdur')); assert.deepEqual(son(), { do: 'durdur' })
-  await yolla({ state: d }); assert.ok(!$('.suruyor'))
+  await yolla({ state: d }); assert.ok(!$('.olcum'))
 })
 
 test('modem paneli: parola yollanır, ekranda kalmaz; liste yapıştırılır', async () => {
@@ -157,7 +163,7 @@ test('ipucu, çevrimdışı cihaz, sorun ve kapanış ekranları', async () => {
   await yolla({ state: d }); assert.match($('.ipucu').textContent, /cihazın bağlantısı tahmin/)
   const tv = d.devices.find((c: any) => c.name === 'Salon TV')
   await yolla({ state: { ...d, devices: d.devices.map((c: any) => c === tv ? { ...c, online: false, ping: undefined } : c) } })
-  assert.ok(!satir('Salon TV')); assert.match($('.cevrimdisi').textContent, /Salon TV/)
+  assert.ok(!dugum('Salon TV')); assert.match($('.cevrimdisi').textContent, /Salon TV/)
   await bas($('.cevrimdisi li button')); await bas(dugme('Bu cihazı listeden çıkar')); assert.deepEqual(son(), { do: 'unut', id: tv.id })
   await yolla({ state: { ...d, devices: [], links: [], speeds: [], measurements: [], peers: [], problem: 'Ağ bağlantısı yok' } })
   assert.match($('.bosHal').textContent, /Ağ bağlantısı yok/); await bas(dugme('Yeniden dene')); assert.deepEqual(son(), { do: 'tara' })

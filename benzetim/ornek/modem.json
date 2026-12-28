@@ -120,7 +120,7 @@
    "mac": "F4:4E:E3:51:0C:30",
    "randomMac": false,
    "vendor": "Intel",
-   "name": "LAPTOP-AFU",
+   "name": "LAPTOP-7QK2",
    "nameSource": "modem",
    "kind": "Computer",
    "kindReason": "Dosya paylaşımı ya da bilgisayar adı",
@@ -665,7 +665,7 @@
   {
    "deviceId": "F4:4E:E3:51:0C:30",
    "kind": "Program",
-   "name": "LAPTOP-AFU",
+   "name": "LAPTOP-7QK2",
    "canDirect": false
   }
  ],

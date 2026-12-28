@@ -5,6 +5,8 @@ AÇMAK İÇİN
 2. AgHaritasi.exe dosyasına çift tıkla. Kurulum ve .NET gerekmez, kendi penceresinde açılır.
 3. Program imzasız olduğu için Windows ilk açılışta uyarabilir: "Ek bilgi" > "Yine de çalıştır".
 4. Tarama kendiliğinden başlar, bitince hızlar kendiliğinden ölçülür.
+Haritada modem ortadadır: Wi-Fi ile bağlananlar üstünde, kabloyla bağlananlar altında durur.
+Çizgi ne kadar kalınsa ölçülen hız o kadar yüksektir. Ayrıntı için cihaza tıkla.
 En doğru sonuç için bu bilgisayar modeme kabloyla bağlı olsun. Kendi hattı yavaşsa ötekiler de
 en çok o kadar hızlı ölçülür.
 
@@ -47,7 +49,7 @@ NE DENENDİ
   çıkabildi, bu yüzden "en az" diye gösterilir.
 - Bu zip'teki Windows programı, Windows'u taklit eden bir ortamda (Wine) aynı sanal ağda: 11 cihazı
   buldu, 13 hattı ölçtü, ikinci bilgisayar olarak katıldı, modem parolasını şifreli sakladı.
-- 62 otomatik test.
+- 76 otomatik test.
 
 NE DENENMEDİ
 - Gerçek Windows: uygulama penceresi, güvenlik duvarı izni, Wi-Fi bilgisinin okunması.

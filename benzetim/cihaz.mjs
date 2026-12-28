@@ -9,7 +9,7 @@ const ben = process.argv[2]
 const ag = JSON.parse(readFileSync(new URL('./ag.json', import.meta.url)))
 const c = ag.cihazlar.find(x => x.ad === ben)
 const ip = `${ag.ag}.${c.ip}`
-const adlar = { 10: 'MASAUSTU', 12: 'DiskStation', 21: 'Samsung-TV', 30: 'LAPTOP-AFU', 31: 'Galaxy-S24', 32: 'iPad', 40: 'RE450', 41: 'ipcam-giris', 50: 'EPSON-L3250' }
+const adlar = { 10: 'MASAUSTU', 12: 'DiskStation', 21: 'Samsung-TV', 30: 'LAPTOP-7QK2', 31: 'Galaxy-S24', 32: 'iPad', 40: 'RE450', 41: 'ipcam-giris', 50: 'EPSON-L3250' }
 
 function ad(n) { const b = []; for (const p of n.split('.').filter(Boolean)) { b.push(Buffer.byteLength(p), ...Buffer.from(p)) } return Buffer.from([...b, 0]) }
 function oku(b, i) { const p = []; while (b[i]) { p.push(b.toString('utf8', i + 1, i + 1 + b[i])); i += b[i] + 1 } return [p.join('.'), i + 1] }
