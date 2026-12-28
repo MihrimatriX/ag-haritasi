@@ -246,7 +246,13 @@ details summary { cursor: pointer; }
   .ust { flex-wrap: wrap; height: auto; gap: 4px 16px; padding: 10px 14px 0; }
   .sekmeler { order: 3; flex-basis: 100%; }
   .sekmeler button { height: 40px; }
+  .bakis { flex-wrap: wrap; gap: 4px 10px; padding: 8px 14px 0; }
+  .bakis label { flex-basis: 100%; }
+  .bakis select { flex: 0 1 auto; min-width: 0; }
   .olcum { flex-wrap: wrap; gap: 6px 16px; padding: 10px 14px; }
+  .kim { order: -1; flex-basis: 100%; }
+  .ilerleme { flex: 1 1 90px; }
+  progress { flex: 1; width: 0; }
   .iz { display: none; }
   .kat { flex-direction: column; }
 }
