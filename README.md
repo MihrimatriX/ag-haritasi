@@ -29,7 +29,7 @@ dotnet publish src/AgHaritasi.App -c Release -r win-x64 -p:PublishSingleFile=tru
 
 ## Sürümler
 
-`main`'e gelen her commit yeni bir sürüm çıkarır (`.github/workflows/surum.yml`): numarayı bulur, programı derler, testleri çalıştırır, zip'i GitHub sürümlerine koyar. Numara elle yazılmaz; `araclar/surum.mjs` son sürüm etiketinden sonraki commit başlıklarına bakar:
+`main`'e gelen her commit yeni bir sürüm çıkarır (`.github/workflows/surum.yml`): numarayı bulur, programı derler, testleri çalıştırır, zip'i GitHub sürümlerine koyar. Numara elle yazılmaz; `araclar/surum.mjs` son sürümden sonraki commit başlıklarına bakar:
 
 | Commit başlığı | Artan | Örnek |
 |---|---|---|

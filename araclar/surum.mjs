@@ -6,6 +6,8 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const TUR = /^([\p{L}]+)(\([^)]*\))?(!)?:\s*/u
+/** Etiketli ilk sürüm çıkana kadar sayım buradan başlar: 1.0.0 elle yayımlandı, etiketi yok. */
+const ILK = { son: 'v1.0.0', commit: '9e0f9185d70d8ca56d739cbcff163f56ff51be33' }
 const SIRA = { yama: 0, yeni: 1, buyuk: 2 }
 
 /** Bir commit'in türü ve öneki atılmış başlığı. */
@@ -34,12 +36,12 @@ export function notlar(commitler) {
   return [...bolumler].filter(([, l]) => l.length).map(([ad, l]) => `## ${ad}\n\n${l.join('\n')}`).join('\n\n') + '\n'
 }
 
-/** Son sürüm etiketi ve ondan bu yana gelen commit'ler. */
-export function gecmis(dizin = '.') {
+/** Son sürüm (etiketi, yoksa ilk sürüm) ve ondan bu yana gelen commit'ler. */
+export function gecmis(dizin = '.', ilk = ILK) {
   const git = (...a) => execFileSync('git', ['-C', dizin, ...a], { encoding: 'utf8' }).trim()
-  const son = git('tag', '--merged', 'HEAD', '--list', 'v[0-9]*', '--sort=-v:refname').split('\n')[0] || 'v0.0.0'
-  const aralik = son === 'v0.0.0' ? ['HEAD'] : [`${son}..HEAD`]
-  const oku = (...ek) => git('log', '--format=%s%x1f%b%x1e', ...ek, ...aralik).split('\x1e').map(x => x.trim()).filter(Boolean).map(x => { const [konu, govde] = x.split('\x1f'); return { konu, govde } })
+  const etiket = git('tag', '--merged', 'HEAD', '--list', 'v[0-9]*', '--sort=-v:refname').split('\n')[0]
+  const son = etiket || ilk.son, aralik = `${etiket || ilk.commit}..HEAD`
+  const oku = (...ek) => git('log', '--format=%s%x1f%b%x1e', ...ek, aralik).split('\x1e').map(x => x.trim()).filter(Boolean).map(x => { const [konu, govde] = x.split('\x1f'); return { konu, govde } })
   const commitler = oku('--no-merges')
   return { son, commitler: commitler.length ? commitler : oku() }
 }

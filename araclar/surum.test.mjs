@@ -28,18 +28,19 @@ test('başlık temizlenir; tanınmayan önek olduğu gibi kalır', () => {
   assert.equal(notlar(c('düzeltme: b', 'yeni: a')), '## Yenilikler\n\n- A\n\n## Düzeltmeler\n\n- B\n')
 })
 
-test('gerçek depoda etiketten bu yana gelenler sayılır', () => {
+test('gerçek depoda son sürümden bu yana gelenler sayılır', () => {
   const d = mkdtempSync(join(tmpdir(), 'surum-'))
   const git = (...a) => execFileSync('git', ['-C', d, '-c', 'user.name=x', '-c', 'user.email=x@example.com', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...a], { stdio: 'pipe' })
-  const surum = () => { const { son, commitler } = gecmis(d); return sonraki(son, commitler) }
+  let ilk
+  const surum = () => { const { son, commitler } = gecmis(d, ilk); return sonraki(son, commitler) }
   const commit = m => git('commit', '--allow-empty', '-m', m)
   try {
-    git('init', '-b', 'main'); commit('ilk'); assert.equal(surum(), '0.0.1')
-    git('tag', 'v1.0.0'); assert.equal(surum(), '1.0.0')
+    git('init', '-b', 'main'); commit('ilk')
+    ilk = { son: 'v1.0.0', commit: git('rev-parse', 'HEAD').toString().trim() }; assert.equal(surum(), '1.0.0')
     commit('düzeltme: a'); assert.equal(surum(), '1.0.1')
     git('switch', '-c', 'dal'); commit('yeni: b'); git('switch', 'main')
     git('merge', '--no-ff', '-m', 'Merge pull request #1', 'dal'); assert.equal(surum(), '1.1.0')
-    assert.equal(notlar(gecmis(d).commitler), '## Yenilikler\n\n- B\n\n## Düzeltmeler\n\n- A\n')
+    assert.equal(notlar(gecmis(d, ilk).commitler), '## Yenilikler\n\n- B\n\n## Düzeltmeler\n\n- A\n')
     git('tag', 'v1.1.0'); git('tag', 'v1.0.9'); git('tag', 'vesaire'); commit('c'); assert.equal(surum(), '1.1.1')
     git('tag', 'v1.10.0'); commit('d'); assert.equal(surum(), '1.10.1')
   } finally { rmSync(d, { recursive: true }) }
