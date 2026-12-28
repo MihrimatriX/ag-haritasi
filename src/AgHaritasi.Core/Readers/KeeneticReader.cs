@@ -23,7 +23,7 @@ public sealed class KeeneticReader : IRouterReader
     public async Task<RouterTable> ReadAsync(RouterLogin login, CancellationToken ct)
     {
         using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false, CookieContainer = new CookieContainer(), ConnectTimeout = TimeSpan.FromSeconds(4) })
-        { BaseAddress = new Uri($"http://{login.Host}/"), Timeout = TimeSpan.FromSeconds(12) };
+        { BaseAddress = new Uri($"http://{login.Host}/"), Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = RouterReaders.MaxReply };
         try
         {
             await SignInAsync(http, login, ct);

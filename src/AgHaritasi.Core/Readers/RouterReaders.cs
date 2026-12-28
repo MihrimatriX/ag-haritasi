@@ -2,6 +2,9 @@ namespace AgHaritasi.Core.Readers;
 
 public static class RouterReaders
 {
+    /// <summary>Modem yanıtı en çok bu kadar okunur; modem gibi davranan bir cihaz belleği dolduramasın.</summary>
+    internal const int MaxReply = 8 * 1024 * 1024;
+
     /// <summary>Yeni bir modem desteği eklerken tek değişecek yer.</summary>
     public static readonly IReadOnlyList<IRouterReader> All = [new KeeneticReader(), new FritzBoxReader()];
 
