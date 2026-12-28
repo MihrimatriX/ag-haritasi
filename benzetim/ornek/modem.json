@@ -1,0 +1,696 @@
+{
+ "version": "1.0.0",
+ "networkId": "eth0",
+ "cidr": "192.168.1.0/24",
+ "adapter": {
+  "name": "eth0",
+  "mac": "04:42:1A:7C:22:10",
+  "medium": "Wired",
+  "locationBlocked": false
+ },
+ "networks": [
+  {
+   "id": "eth0",
+   "name": "eth0",
+   "cidr": "192.168.1.0/24",
+   "wifi": false
+  }
+ ],
+ "scannedAt": "2026-12-28T12:28:53.0448016+00:00",
+ "devices": [
+  {
+   "id": "50:FF:20:3A:10:00",
+   "ip": "192.168.1.1",
+   "mac": "50:FF:20:3A:10:00",
+   "randomMac": false,
+   "vendor": "Keenetic",
+   "name": "Keenetic Hopper",
+   "nameSource": "UPnP",
+   "model": "Keenetic Hopper (KN-3810)",
+   "kind": "Router",
+   "kindReason": "Ağ geçidi: internete bu cihazdan çıkılıyor",
+   "isSelf": false,
+   "isGateway": true,
+   "online": true,
+   "lastSeen": "2026-12-28T12:28:53.0262088+00:00",
+   "ping": {
+    "median": 0.18,
+    "p90": 0.36,
+    "jitter": 0.12,
+    "sent": 16,
+    "received": 16,
+    "ttl": 0
+   },
+   "services": []
+  },
+  {
+   "id": "04:42:1A:7C:22:10",
+   "ip": "192.168.1.10",
+   "mac": "04:42:1A:7C:22:10",
+   "randomMac": false,
+   "vendor": "ASUS",
+   "name": "MASAUSTU",
+   "nameSource": "bu bilgisayar",
+   "kind": "Computer",
+   "kindReason": "Uygulama burada çalışıyor",
+   "isSelf": true,
+   "isGateway": false,
+   "online": true,
+   "lastSeen": "2026-12-28T12:28:53.0262088+00:00",
+   "services": []
+  },
+  {
+   "id": "00:11:32:9A:40:01",
+   "ip": "192.168.1.12",
+   "mac": "00:11:32:9A:40:01",
+   "randomMac": false,
+   "vendor": "Synology",
+   "name": "DiskStation",
+   "nameSource": "modem",
+   "kind": "Storage",
+   "kindReason": "Üreticisi ya da adı bir ağ diski",
+   "isSelf": false,
+   "isGateway": false,
+   "online": true,
+   "lastSeen": "2026-12-28T12:28:53.0262088+00:00",
+   "ping": {
+    "median": 0.16,
+    "p90": 0.3,
+    "jitter": 0.1,
+    "sent": 16,
+    "received": 16,
+    "ttl": 0
+   },
+   "services": [
+    "_smb",
+    "_workstation"
+   ]
+  },
+  {
+   "id": "8C:79:F5:10:AA:21",
+   "ip": "192.168.1.21",
+   "mac": "8C:79:F5:10:AA:21",
+   "randomMac": false,
+   "vendor": "Samsung",
+   "name": "Salon TV",
+   "nameSource": "UPnP",
+   "model": "Samsung Electronics QE55Q70C",
+   "kind": "Tv",
+   "kindReason": "TV olarak tanıtıyor",
+   "isSelf": false,
+   "isGateway": false,
+   "online": true,
+   "lastSeen": "2026-12-28T12:28:53.0262088+00:00",
+   "ping": {
+    "median": 0.16,
+    "p90": 0.37,
+    "jitter": 0.08,
+    "sent": 16,
+    "received": 16,
+    "ttl": 0
+   },
+   "services": [
+    "_airplay",
+    "_androidtvremote2"
+   ]
+  },
+  {
+   "id": "F4:4E:E3:51:0C:30",
+   "ip": "192.168.1.30",
+   "mac": "F4:4E:E3:51:0C:30",
+   "randomMac": false,
+   "vendor": "Intel",
+   "name": "LAPTOP-AFU",
+   "nameSource": "modem",
+   "kind": "Computer",
+   "kindReason": "Dosya paylaşımı ya da bilgisayar adı",
+   "isSelf": false,
+   "isGateway": false,
+   "online": true,
+   "lastSeen": "2026-12-28T12:28:53.0262088+00:00",
+   "ping": {
+    "median": 2.94,
+    "p90": 3.67,
+    "jitter": 0.63,
+    "sent": 16,
+    "received": 16,
+    "ttl": 0
+   },
+   "services": []
+  },
+  {
+   "id": "A2:5B:71:0E:44:31",
+   "ip": "192.168.1.31",
+   "mac": "A2:5B:71:0E:44:31",
+   "randomMac": true,
+   "name": "Galaxy-S24",
+   "nameSource": "modem",
+   "kind": "Phone",
+   "kindReason": "Adı ya da hizmetleri bir telefon",
+   "isSelf": false,
+   "isGateway": false,
+   "online": true,
+   "lastSeen": "2026-12-28T12:28:53.0262088+00:00",
+   "ping": {
+    "median": 3.95,
+    "p90": 5.34,
+    "jitter": 0.99,
+    "sent": 16,
+    "received": 16,
+    "ttl": 0
+   },
+   "services": []
+  },
+  {
+   "id": "C6:0D:22:91:7F:32",
+   "ip": "192.168.1.32",
+   "mac": "C6:0D:22:91:7F:32",
+   "randomMac": true,
+   "name": "iPad",
+   "nameSource": "modem",
+   "kind": "Tablet",
+   "kindReason": "Adı bir tablet",
+   "isSelf": false,
+   "isGateway": false,
+   "online": true,
+   "lastSeen": "2026-12-28T12:28:53.0262088+00:00",
+   "ping": {
+    "median": 4.08,
+    "p90": 5.07,
+    "jitter": 0.88,
+    "sent": 16,
+    "received": 16,
+    "ttl": 0
+   },
+   "services": [
+    "_companion-link"
+   ]
+  },
+  {
+   "id": "30:DE:4B:66:20:40/192.168.1.40",
+   "ip": "192.168.1.40",
+   "mac": "30:DE:4B:66:20:40",
+   "randomMac": false,
+   "vendor": "TP-Link",
+   "name": "RE450",
+   "nameSource": "modem",
+   "kind": "AccessPoint",
+   "kindReason": "Adı ya da modeli bir tekrarlayıcı veya erişim noktası",
+   "isSelf": false,
+   "isGateway": false,
+   "online": true,
+   "lastSeen": "2026-12-28T12:28:53.0262088+00:00",
+   "ping": {
+    "median": 3.9,
+    "p90": 6.22,
+    "jitter": 1.08,
+    "sent": 16,
+    "received": 16,
+    "ttl": 0
+   },
+   "services": []
+  },
+  {
+   "id": "30:DE:4B:66:20:40/192.168.1.41",
+   "ip": "192.168.1.41",
+   "mac": "30:DE:4B:66:20:40",
+   "randomMac": false,
+   "name": "ipcam-giris",
+   "nameSource": "modem",
+   "kind": "Camera",
+   "kindReason": "Görüntü yayını portu açık ya da üreticisi kamera yapıyor",
+   "isSelf": false,
+   "isGateway": false,
+   "online": true,
+   "lastSeen": "2026-12-28T12:28:53.0262088+00:00",
+   "ping": {
+    "median": 4.01,
+    "p90": 7.45,
+    "jitter": 1.68,
+    "sent": 16,
+    "received": 16,
+    "ttl": 0
+   },
+   "services": []
+  },
+  {
+   "id": "B0:E8:92:03:18:50",
+   "ip": "192.168.1.50",
+   "mac": "B0:E8:92:03:18:50",
+   "randomMac": false,
+   "vendor": "Epson",
+   "name": "EPSON-L3250",
+   "nameSource": "modem",
+   "model": "EPSON L3250 Series",
+   "kind": "Printer",
+   "kindReason": "Yazdırma hizmeti sunuyor",
+   "isSelf": false,
+   "isGateway": false,
+   "online": true,
+   "lastSeen": "2026-12-28T12:28:53.0262088+00:00",
+   "services": [
+    "_ipp",
+    "_printer"
+   ]
+  },
+  {
+   "id": "24:6F:28:B1:70:51",
+   "ip": "192.168.1.51",
+   "mac": "24:6F:28:B1:70:51",
+   "randomMac": false,
+   "vendor": "Espressif",
+   "kind": "SmartHome",
+   "kindReason": "Üreticisi Espressif: akıllı priz, ampul gibi cihazlarda kullanılır",
+   "isSelf": false,
+   "isGateway": false,
+   "online": true,
+   "lastSeen": "2026-12-28T12:28:53.0262088+00:00",
+   "ping": {
+    "median": 4,
+    "p90": 5.36,
+    "jitter": 0.93,
+    "sent": 16,
+    "received": 16,
+    "ttl": 0
+   },
+   "services": []
+  }
+ ],
+ "links": [
+  {
+   "deviceId": "04:42:1A:7C:22:10",
+   "parentId": "50:FF:20:3A:10:00",
+   "parentCertainty": "Certain",
+   "medium": "Wired",
+   "mediumCertainty": "Certain",
+   "port": "LAN 1",
+   "linkRateDown": 1000,
+   "linkRateUp": 1000,
+   "reasons": [
+    "Keenetic modem böyle bildiriyor",
+    "Bu bilgisayarın ağ kartı kablo bağlantısını bildiriyor"
+   ]
+  },
+  {
+   "deviceId": "00:11:32:9A:40:01",
+   "parentId": "50:FF:20:3A:10:00",
+   "parentCertainty": "Certain",
+   "medium": "Wired",
+   "mediumCertainty": "Certain",
+   "port": "LAN 2",
+   "linkRateDown": 1000,
+   "linkRateUp": 1000,
+   "reasons": [
+    "Keenetic modem böyle bildiriyor"
+   ]
+  },
+  {
+   "deviceId": "8C:79:F5:10:AA:21",
+   "parentId": "50:FF:20:3A:10:00",
+   "parentCertainty": "Certain",
+   "medium": "Wired",
+   "mediumCertainty": "Certain",
+   "port": "LAN 3",
+   "linkRateDown": 100,
+   "linkRateUp": 100,
+   "reasons": [
+    "Keenetic modem böyle bildiriyor"
+   ]
+  },
+  {
+   "deviceId": "F4:4E:E3:51:0C:30",
+   "parentId": "50:FF:20:3A:10:00",
+   "parentCertainty": "Certain",
+   "medium": "Wifi",
+   "mediumCertainty": "Certain",
+   "band": "5",
+   "ssid": "Ev",
+   "linkRateDown": 866.7,
+   "linkRateUp": 780,
+   "signalDbm": -52,
+   "reasons": [
+    "Keenetic modem böyle bildiriyor",
+    "Cihazda çalışan program Wi-Fi bağlantısını bildiriyor",
+    "Bağlandığı yayının adresi (50:FF:20:3A:10:05) Keenetic Hopper ile aynı kutudan"
+   ]
+  },
+  {
+   "deviceId": "A2:5B:71:0E:44:31",
+   "parentId": "50:FF:20:3A:10:00",
+   "parentCertainty": "Certain",
+   "medium": "Wifi",
+   "mediumCertainty": "Certain",
+   "band": "5",
+   "ssid": "Ev",
+   "linkRateDown": 573,
+   "signalDbm": -58,
+   "reasons": [
+    "Keenetic modem böyle bildiriyor"
+   ]
+  },
+  {
+   "deviceId": "C6:0D:22:91:7F:32",
+   "parentId": "50:FF:20:3A:10:00",
+   "parentCertainty": "Certain",
+   "medium": "Wifi",
+   "mediumCertainty": "Certain",
+   "band": "2.4",
+   "ssid": "Ev",
+   "linkRateDown": 144,
+   "signalDbm": -63,
+   "reasons": [
+    "Keenetic modem böyle bildiriyor"
+   ]
+  },
+  {
+   "deviceId": "30:DE:4B:66:20:40/192.168.1.40",
+   "parentId": "50:FF:20:3A:10:00",
+   "parentCertainty": "Certain",
+   "medium": "Wifi",
+   "mediumCertainty": "Certain",
+   "band": "5",
+   "ssid": "Ev",
+   "linkRateDown": 433,
+   "signalDbm": -61,
+   "reasons": [
+    "Keenetic modem böyle bildiriyor"
+   ]
+  },
+  {
+   "deviceId": "30:DE:4B:66:20:40/192.168.1.41",
+   "parentId": "30:DE:4B:66:20:40/192.168.1.40",
+   "parentCertainty": "Strong",
+   "medium": "Wifi",
+   "mediumCertainty": "Guess",
+   "reasons": [
+    "Ping yanıtı oynak (4,01–7,45 ms): Wi-Fi'ya benziyor",
+    "RE450 ile aynı MAC adresinden yanıt veriyor: onun arkasında"
+   ]
+  },
+  {
+   "deviceId": "B0:E8:92:03:18:50",
+   "parentId": "50:FF:20:3A:10:00",
+   "parentCertainty": "Certain",
+   "medium": "Wifi",
+   "mediumCertainty": "Certain",
+   "band": "2.4",
+   "ssid": "Ev",
+   "linkRateDown": 72,
+   "signalDbm": -55,
+   "reasons": [
+    "Keenetic modem böyle bildiriyor"
+   ]
+  },
+  {
+   "deviceId": "24:6F:28:B1:70:51",
+   "parentId": "50:FF:20:3A:10:00",
+   "parentCertainty": "Certain",
+   "medium": "Wifi",
+   "mediumCertainty": "Certain",
+   "band": "2.4",
+   "ssid": "Ev",
+   "linkRateDown": 54,
+   "signalDbm": -67,
+   "reasons": [
+    "Keenetic modem böyle bildiriyor"
+   ]
+  }
+ ],
+ "extras": [],
+ "speeds": [
+  {
+   "deviceId": "04:42:1A:7C:22:10",
+   "down": 920.1,
+   "up": 920.1,
+   "downExact": false,
+   "upExact": false,
+   "downBy": "c68269742fd8",
+   "upBy": "c68269742fd8"
+  },
+  {
+   "deviceId": "F4:4E:E3:51:0C:30",
+   "down": 293.9,
+   "up": 289.9,
+   "downExact": true,
+   "upExact": true,
+   "downBy": "aca6576d33f0",
+   "upBy": "aca6576d33f0"
+  },
+  {
+   "deviceId": "C6:0D:22:91:7F:32",
+   "down": 50.9,
+   "up": 48.6,
+   "downExact": true,
+   "upExact": true,
+   "downBy": "6202e0f0fe3d",
+   "upBy": "6202e0f0fe3d"
+  },
+  {
+   "deviceId": "A2:5B:71:0E:44:31",
+   "down": 180.5,
+   "up": 171.6,
+   "downExact": true,
+   "upExact": true,
+   "downBy": "a3f4bf2488e6",
+   "upBy": "a3f4bf2488e6"
+  },
+  {
+   "deviceId": "00:11:32:9A:40:01",
+   "down": 920.1,
+   "up": 920.1,
+   "downExact": false,
+   "upExact": false,
+   "downBy": "c68269742fd8",
+   "upBy": "c68269742fd8"
+  },
+  {
+   "deviceId": "8C:79:F5:10:AA:21",
+   "down": 92,
+   "up": 92,
+   "downExact": false,
+   "upExact": false,
+   "downBy": "5b2bee729e68",
+   "upBy": "5b2bee729e68"
+  },
+  {
+   "deviceId": "30:DE:4B:66:20:40/192.168.1.40",
+   "down": 77.3,
+   "up": 77.3,
+   "downExact": false,
+   "upExact": false,
+   "downBy": "e801fb7d2b84",
+   "upBy": "e801fb7d2b84"
+  },
+  {
+   "deviceId": "30:DE:4B:66:20:40/192.168.1.41",
+   "down": 57.5,
+   "up": 57.5,
+   "downExact": false,
+   "upExact": false,
+   "downBy": "69e862c82922",
+   "upBy": "69e862c82922"
+  },
+  {
+   "deviceId": "24:6F:28:B1:70:51",
+   "down": 7.78,
+   "up": 7.78,
+   "downExact": false,
+   "upExact": false,
+   "downBy": "117d8c791876",
+   "upBy": "117d8c791876"
+  }
+ ],
+ "measurements": [
+  {
+   "id": "4e4cecc3ae88",
+   "fromId": "04:42:1A:7C:22:10",
+   "toId": "50:FF:20:3A:10:00",
+   "method": "PingLoad",
+   "forwardMbps": 919.7,
+   "backwardMbps": 919.7,
+   "idleMs": 0.19,
+   "loadedMs": 0.28,
+   "lossPercent": 0,
+   "at": "2026-12-28T12:28:53.0616949+00:00"
+  },
+  {
+   "id": "90c8a07afa0f",
+   "fromId": "F4:4E:E3:51:0C:30",
+   "toId": "50:FF:20:3A:10:00",
+   "method": "PingLoad",
+   "forwardMbps": 145.5,
+   "backwardMbps": 145.5,
+   "idleMs": 3.92,
+   "loadedMs": 13.9,
+   "lossPercent": 0,
+   "at": "2026-12-28T12:28:58.0475818+00:00"
+  },
+  {
+   "id": "6202e0f0fe3d",
+   "fromId": "04:42:1A:7C:22:10",
+   "toId": "C6:0D:22:91:7F:32",
+   "method": "Browser",
+   "forwardMbps": 50.9,
+   "backwardMbps": 48.6,
+   "idleMs": 4.08,
+   "at": "2026-12-28T12:29:04.7106383+00:00"
+  },
+  {
+   "id": "a3f4bf2488e6",
+   "fromId": "04:42:1A:7C:22:10",
+   "toId": "A2:5B:71:0E:44:31",
+   "method": "Browser",
+   "forwardMbps": 180.5,
+   "backwardMbps": 171.6,
+   "idleMs": 3.95,
+   "at": "2026-12-28T12:29:13.6545416+00:00"
+  },
+  {
+   "id": "aca6576d33f0",
+   "fromId": "04:42:1A:7C:22:10",
+   "toId": "F4:4E:E3:51:0C:30",
+   "method": "Tcp",
+   "forwardMbps": 293.9,
+   "backwardMbps": 289.9,
+   "idleMs": 2.94,
+   "at": "2026-12-28T12:29:22.4767928+00:00"
+  },
+  {
+   "id": "c68269742fd8",
+   "fromId": "04:42:1A:7C:22:10",
+   "toId": "00:11:32:9A:40:01",
+   "method": "PingLoad",
+   "forwardMbps": 920.1,
+   "backwardMbps": 920.1,
+   "idleMs": 0.17,
+   "loadedMs": 0.28,
+   "lossPercent": 0,
+   "at": "2026-12-28T12:29:30.8506039+00:00"
+  },
+  {
+   "id": "5b2bee729e68",
+   "fromId": "04:42:1A:7C:22:10",
+   "toId": "8C:79:F5:10:AA:21",
+   "method": "PingLoad",
+   "forwardMbps": 92,
+   "backwardMbps": 92,
+   "idleMs": 0.23,
+   "loadedMs": 2.78,
+   "lossPercent": 0,
+   "at": "2026-12-28T12:29:36.0791274+00:00"
+  },
+  {
+   "id": "e801fb7d2b84",
+   "fromId": "04:42:1A:7C:22:10",
+   "toId": "30:DE:4B:66:20:40/192.168.1.40",
+   "method": "PingLoad",
+   "forwardMbps": 77.3,
+   "backwardMbps": 77.3,
+   "idleMs": 3.14,
+   "loadedMs": 26,
+   "lossPercent": 0,
+   "at": "2026-12-28T12:29:40.5372066+00:00"
+  },
+  {
+   "id": "69e862c82922",
+   "fromId": "04:42:1A:7C:22:10",
+   "toId": "30:DE:4B:66:20:40/192.168.1.41",
+   "method": "PingLoad",
+   "forwardMbps": 57.5,
+   "backwardMbps": 57.5,
+   "idleMs": 3.86,
+   "loadedMs": 8.85,
+   "lossPercent": 0,
+   "at": "2026-12-28T12:29:47.5270015+00:00"
+  },
+  {
+   "id": "117d8c791876",
+   "fromId": "04:42:1A:7C:22:10",
+   "toId": "24:6F:28:B1:70:51",
+   "method": "PingLoad",
+   "forwardMbps": 7.78,
+   "backwardMbps": 7.78,
+   "idleMs": 4.05,
+   "loadedMs": 22.8,
+   "lossPercent": 0,
+   "at": "2026-12-28T12:29:52.6018111+00:00"
+  },
+  {
+   "id": "289df821cae7",
+   "fromId": "A2:5B:71:0E:44:31",
+   "toId": "C6:0D:22:91:7F:32",
+   "method": "WebRtc",
+   "forwardMbps": 42.8,
+   "backwardMbps": 39.1,
+   "at": "2026-12-28T12:30:04.8310033+00:00"
+  },
+  {
+   "id": "8e3ce094b90f",
+   "fromId": "F4:4E:E3:51:0C:30",
+   "toId": "C6:0D:22:91:7F:32",
+   "method": "Browser",
+   "forwardMbps": 54.2,
+   "backwardMbps": 51.7,
+   "at": "2026-12-28T12:30:13.8740984+00:00"
+  },
+  {
+   "id": "e2fb03ae6bd9",
+   "fromId": "F4:4E:E3:51:0C:30",
+   "toId": "A2:5B:71:0E:44:31",
+   "method": "Browser",
+   "forwardMbps": 118.3,
+   "backwardMbps": 115.5,
+   "at": "2026-12-28T12:30:22.864465+00:00"
+  }
+ ],
+ "peers": [
+  {
+   "deviceId": "04:42:1A:7C:22:10",
+   "kind": "Self",
+   "name": "",
+   "canDirect": false
+  },
+  {
+   "deviceId": "C6:0D:22:91:7F:32",
+   "kind": "Browser",
+   "name": "",
+   "canDirect": true
+  },
+  {
+   "deviceId": "A2:5B:71:0E:44:31",
+   "kind": "Browser",
+   "name": "",
+   "canDirect": true
+  },
+  {
+   "deviceId": "F4:4E:E3:51:0C:30",
+   "kind": "Program",
+   "name": "LAPTOP-AFU",
+   "canDirect": false
+  }
+ ],
+ "testsLeft": 0,
+ "testsDone": 13,
+ "settings": {
+  "auto": true,
+  "repeatMinutes": 0
+ },
+ "router": {
+  "readerId": "keenetic",
+  "readerName": "Keenetic",
+  "need": "UserAndPassword",
+  "hint": "Modem arayüzüne girdiğin kullanıcı adı ve parola. Kullanıcı adı genelde admin.",
+  "remembered": false,
+  "user": "admin",
+  "canRemember": false,
+  "busy": false,
+  "source": "Keenetic modem",
+  "readAt": "2026-12-28T12:31:58.16105+00:00",
+  "matched": 9,
+  "address": "192.168.1.1"
+ },
+ "joinUrl": "http://192.168.1.10:8790",
+ "hasAgentDownload": false,
+ "isWindows": false,
+ "firewallOpened": true
+}

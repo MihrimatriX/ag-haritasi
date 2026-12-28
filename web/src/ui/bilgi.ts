@@ -1,0 +1,118 @@
+import type { Cihaz, Durum, Hat, Olcum, Ortam, Tur, Yontem } from './tip.ts'
+
+export const TURLER: Record<Tur, string> = {
+  Unknown: 'Tanınmadı', Router: 'Modem', AccessPoint: 'Erişim noktası', Switch: 'Ağ anahtarı', Computer: 'Bilgisayar', Phone: 'Telefon', Tablet: 'Tablet', Tv: 'TV',
+  Printer: 'Yazıcı', Camera: 'Kamera', SmartHome: 'Akıllı ev cihazı', Speaker: 'Hoparlör', Console: 'Oyun konsolu', Storage: 'Ağ diski',
+}
+export const YONTEMLER: Record<Yontem, string> = {
+  Tcp: 'İki uçta da program', Browser: 'Program ile tarayıcı arasında', WebRtc: 'İki tarayıcı arasında', PingLoad: 'Kurulumsuz, ping yüküyle',
+}
+export const KUTULAR: Tur[] = ['AccessPoint', 'Switch', 'Router']
+
+export const turu = (c: Cihaz) => c.customKind ?? c.kind
+export const adi = (c: Cihaz) => c.customName ?? c.name ?? c.model ?? (turu(c) !== 'Unknown' ? TURLER[turu(c)] : c.vendor ? `${c.vendor} cihazı` : c.ip)
+
+/** Adın altına yazılacak model ya da üretici; adda zaten geçen kısım yinelenmez. */
+export function modeli(c: Cihaz): string | undefined {
+  const m = c.model ?? c.vendor
+  if (!m) return undefined
+  const ad = adi(c)
+  if (m.toLowerCase().startsWith(ad.toLowerCase())) return m.slice(ad.length).replace(/^[\s(]+|\)$/g, '') || undefined
+  return ad.toLowerCase().includes(m.toLowerCase()) ? undefined : m
+}
+
+export function hizYaz(v: number): string {
+  return (v < 10 ? v.toFixed(1) : String(Math.round(v))).replace('.', ',')
+}
+export function oranYaz(v: number): string {
+  return v >= 1000 ? `${String(Math.round(v / 100) / 10).replace('.', ',')} Gbps` : `${Math.round(v)} Mbps`
+}
+export const msYaz = (v: number) => `${(v < 10 ? v.toFixed(1) : String(Math.round(v))).replace('.', ',')} ms`
+
+export function ortamAdi(m: Ortam, band?: string): string {
+  if (m === 'Wired') return 'Kablo'
+  if (m === 'Powerline') return 'Elektrik hattı'
+  if (m === 'Wifi') return band ? `Wi-Fi ${band.replace('.', ',')} GHz` : 'Wi-Fi'
+  return 'Bağlantı türü bilinmiyor'
+}
+export const ortamSinifi = (m: Ortam, band?: string) => m === 'Wired' || m === 'Powerline' ? 'kablo' : m === 'Wifi' ? (band === '5' ? 'g5' : band === '6' ? 'g6' : band === '2.4' ? 'g2' : 'wifi') : 'belirsiz'
+
+export const tahmin = (h: Hat | undefined) => !h || h.mediumCertainty === 'Guess' || h.mediumCertainty === 'None' || h.parentCertainty === 'Guess' || h.parentCertainty === 'None'
+
+/** Bir satırda gösterilecek hız. Kesin değilse "en az" diye okunur. */
+export interface Hiz { inen?: number; cikan?: number; inenKesin: boolean; cikanKesin: boolean; olcum?: Olcum }
+
+const cift = (o: Olcum, a: string, b: string) => (o.fromId === a && o.toId === b) || (o.fromId === b && o.toId === a)
+export const olcumBul = (d: Durum, a: string, b: string) => d.measurements.find(o => cift(o, a, b))
+
+/** Cihazdan modeme kadar geçilen hatlar, cihazınki önde. Modeme ulaşılamıyorsa null. */
+function modemeYol(d: Durum, id: string): string[] | null {
+  const z: string[] = []
+  for (let p: string | undefined = id; p && z.length < 32; p = d.links.find(l => l.deviceId === p)?.parentId) {
+    if (d.devices.some(c => c.id === p && c.isGateway)) return z
+    z.push(p)
+  }
+  return null
+}
+
+/**
+ * Cihaz ile modem arası. Modem ölçüme katılamadığı için, modemin içinden geçen ölçümlerden çıkar:
+ * modeme doğrudan bağlı cihazda bu kendi hattının hızıdır, tekrarlayıcı arkasındakinde ise en azından ölçülen kadardır.
+ */
+function modemHizi(d: Durum, id: string): Hiz | null {
+  const yol = modemeYol(d, id)
+  if (!yol) return null
+  if (yol.length === 1) {
+    const h = d.speeds.find(x => x.deviceId === id)
+    const by = h?.downBy ?? h?.upBy
+    return h ? { inen: h.down, cikan: h.up, inenKesin: h.downExact, cikanKesin: h.upExact, olcum: d.measurements.find(o => o.id === by) } : null
+  }
+  let en: Hiz | null = null
+  for (const o of d.measurements) {
+    const oteki = o.fromId === id ? o.toId : o.toId === id ? o.fromId : null
+    if (!oteki || o.error) continue
+    const y = modemeYol(d, oteki)
+    if (!y || y.some(x => yol.includes(x))) continue
+    const [inen, cikan] = o.toId === id ? [o.forwardMbps, o.backwardMbps] : [o.backwardMbps, o.forwardMbps]
+    if ((inen ?? 0) > (en?.inen ?? 0)) en = { inen, cikan, inenKesin: false, cikanKesin: false, olcum: o }
+  }
+  return en
+}
+
+/** bakis boşsa ya da modemse cihazın modemle arası, değilse o cihazla arası. İnen: cihaza doğru. */
+export function hizi(d: Durum, id: string, bakis: string | null): Hiz | null {
+  if (bakis === null || d.devices.some(c => c.id === bakis && c.isGateway)) return modemHizi(d, id)
+  const o = olcumBul(d, id, bakis)
+  if (!o || (o.forwardMbps === undefined && o.backwardMbps === undefined)) return o ? { inenKesin: false, cikanKesin: false, olcum: o } : null
+  const kesin = o.method === 'Tcp' || o.method === 'Browser'
+  return o.toId === id
+    ? { inen: o.forwardMbps, cikan: o.backwardMbps, inenKesin: kesin, cikanKesin: kesin, olcum: o }
+    : { inen: o.backwardMbps, cikan: o.forwardMbps, inenKesin: kesin, cikanKesin: kesin, olcum: o }
+}
+
+/** İki cihaz arasında şu an ölçüm yapılabilir mi? Programdaki kuralın aynısı. */
+export function olculebilir(d: Durum, a: string, b: string): boolean {
+  if (a === b) return false
+  const [ca, cb] = [a, b].map(x => d.devices.find(c => c.id === x && c.online))
+  if (!ca || !cb) return false
+  const [pa, pb] = [a, b].map(x => d.peers.findLast(p => p.deviceId === x))
+  const program = (p?: { kind: string }) => p !== undefined && p.kind !== 'Browser'
+  if (program(pa)) return pb !== undefined || cb.ping !== undefined
+  if (program(pb)) return pa !== undefined || ca.ping !== undefined
+  return pa !== undefined && pb !== undefined && pa.canDirect && pb.canDirect
+}
+
+/** Cihaz neden ölçülemedi, kullanıcı ne yapabilir? */
+export function neden(d: Durum, c: Cihaz): { metin: string; katilir: boolean } {
+  if (d.scan && !d.scannedAt) return { metin: 'Taranıyor', katilir: false }
+  if (d.peers.some(p => p.deviceId === c.id) || c.ping) return { metin: d.testsLeft > 0 || d.test ? 'Sırada' : 'Ölçülmedi', katilir: false }
+  return ['Phone', 'Tablet', 'Computer', 'Tv', 'Console', 'Unknown'].includes(turu(c)) ? { metin: 'Katılınca ölçülür', katilir: true } : { metin: 'Ölçüme kapalı', katilir: false }
+}
+
+export function once(t: string, simdi = Date.now()): string {
+  const s = Math.max(0, (simdi - new Date(t).getTime()) / 1000)
+  if (s < 60) return 'az önce'
+  if (s < 3600) return `${Math.floor(s / 60)} dk önce`
+  if (s < 86400) return `${Math.floor(s / 3600)} saat önce`
+  return new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })
+}

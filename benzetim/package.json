@@ -1,0 +1,1 @@
+{"name":"ag-benzetim","private":true,"type":"module","description":"Yalnızca sanal ağ denemesi için; uygulamaya girmez.","dependencies":{"@roamhq/wrtc":"^0.10.0"}}

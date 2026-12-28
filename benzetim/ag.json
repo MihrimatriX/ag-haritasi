@@ -1,0 +1,16 @@
+{
+  "ag": "192.168.1",
+  "cihazlar": [
+    { "ad": "modem",    "ip": 1,  "mac": "50:ff:20:3a:10:00", "tur": "modem" },
+    { "ad": "masaustu", "ip": 10, "mac": "04:42:1a:7c:22:10", "hat": "kablo", "mbps": 940 },
+    { "ad": "nas",      "ip": 12, "mac": "00:11:32:9a:40:01", "hat": "kablo", "mbps": 940 },
+    { "ad": "tv",       "ip": 21, "mac": "8c:79:f5:10:aa:21", "hat": "kablo", "mbps": 94 },
+    { "ad": "laptop",   "ip": 30, "mac": "f4:4e:e3:51:0c:30", "hat": "5",   "mbps": 420 },
+    { "ad": "telefon",  "ip": 31, "mac": "a2:5b:71:0e:44:31", "hat": "5",   "mbps": 260, "uyur": true },
+    { "ad": "tekrar",   "ip": 40, "mac": "30:de:4b:66:20:40", "hat": "5",   "mbps": 200 },
+    { "ad": "tablet",   "ip": 32, "mac": "c6:0d:22:91:7f:32", "hat": "2.4", "mbps": 70, "uyur": true },
+    { "ad": "yazici",   "ip": 50, "mac": "b0:e8:92:03:18:50", "hat": "2.4", "mbps": 50, "pingsiz": true },
+    { "ad": "priz",     "ip": 51, "mac": "24:6f:28:b1:70:51", "hat": "2.4", "mbps": 20, "kucukPing": true },
+    { "ad": "kamera",   "ip": 41, "mac": "44:19:b6:77:05:41", "hat": "tekrar", "mbps": 60 }
+  ]
+}

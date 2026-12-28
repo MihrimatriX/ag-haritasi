@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from 'react'
+import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple'
+import { XIcon } from '@phosphor-icons/react/dist/csr/X'
+import { adi, hizi, KUTULAR, msYaz, olculebilir, once, oranYaz, ortamAdi, ortamSinifi, TURLER, turu, YONTEMLER } from './bilgi.ts'
+import { Sayilar } from './Harita.tsx'
+import { TurIkon } from './ikon.tsx'
+import type { Cihaz, Durum, Kesinlik, Komut, Olcum, Ortam, Tur } from './tip.ts'
+
+const KESIN: Record<Kesinlik, string> = { None: 'bilinmiyor', Guess: 'tahmin', Strong: 'güçlü kanıt var', Certain: 'kesin', Manual: 'sen belirttin' }
+
+export function Detay({ durum, cihaz: c, yolla, kapat, katil }: { durum: Durum; cihaz: Cihaz; yolla: (k: Komut) => void; kapat: () => void; katil: () => void }) {
+  const hat = durum.links.find(l => l.deviceId === c.id)
+  const ust = durum.devices.find(d => d.id === hat?.parentId) ?? durum.extras.find(e => e.id === hat?.parentId)
+  const ustAdi = ust ? ('ip' in ust ? adi(ust) : ust.name) : null
+  const otekiler = durum.devices.filter(d => d.online && d.id !== c.id)
+  const olculen = otekiler.map(d => ({ d, h: hizi(durum, c.id, d.id), olur: olculebilir(durum, c.id, d.id) })).filter(x => x.h || x.olur)
+  const yavasKablo = hat?.medium === 'Wired' && hat.linkRateDown !== undefined && hat.linkRateDown <= 100
+
+  return (
+    <aside className="detay" aria-label={`${adi(c)} ayrıntıları`}>
+      <header>
+        <span className="kutu"><TurIkon tur={turu(c)} ad={adi(c)} size={24} /></span>
+        <AdDuzenle key={c.id} c={c} yolla={yolla} />
+        <button type="button" className="simge" onClick={kapat} aria-label="Ayrıntıları kapat"><XIcon size={18} /></button>
+      </header>
+
+      <dl className="kunye">
+        <div><dt>Adres</dt><dd>{c.ip}</dd></div>
+        {c.mac && <div><dt>MAC</dt><dd>{c.mac}{c.randomMac && <small>Gizlilik için rastgele</small>}</dd></div>}
+        {(c.model ?? c.vendor) && <div><dt>{c.model ? 'Model' : 'Üretici'}</dt><dd>{c.model ?? c.vendor}</dd></div>}
+        <div>
+          <dt><label htmlFor="tur">Tür</label></dt>
+          <dd>
+            <select id="tur" value={turu(c)} onChange={e => yolla({ do: 'tur', id: c.id, kind: e.target.value as Tur })}>
+              {(Object.keys(TURLER) as Tur[]).map(t => <option key={t} value={t}>{TURLER[t]}</option>)}
+            </select>
+          </dd>
+        </div>
+        {c.ping && <div><dt>Gecikme</dt><dd>{msYaz(c.ping.median)}</dd></div>}
+        {!c.online && <div><dt>Son görülme</dt><dd>{once(c.lastSeen)}</dd></div>}
+      </dl>
+
+      {!c.isGateway && (
+        <section>
+          <h3>Bağlantı</h3>
+          <p className="baglanti">
+            <i className={`renk ${ortamSinifi(hat?.medium ?? 'Unknown', hat?.band)}`} />
+            <span>{ortamAdi(hat?.medium ?? 'Unknown', hat?.band)}{ustAdi && <>, {ustAdi} üzerinden</>}{hat?.port && <> ({hat.port})</>}</span>
+          </p>
+          <ul className="olgular">
+            <li>Nereye bağlı: <b>{KESIN[hat?.parentCertainty ?? 'None']}</b></li>
+            <li>Kablo mu Wi-Fi mi: <b>{KESIN[hat?.mediumCertainty ?? 'None']}</b></li>
+            {hat?.linkRateDown !== undefined && <li>Bildirilen bağlantı hızı: <b>{oranYaz(hat.linkRateDown)}</b></li>}
+            {hat?.signalDbm !== undefined && <li>Sinyal: <b>{hat.signalDbm} dBm</b>, {hat.signalDbm >= -60 ? 'güçlü' : hat.signalDbm >= -70 ? 'orta' : 'zayıf'}</li>}
+          </ul>
+          {yavasKablo && <p className="uyari">Bu kablo {oranYaz(hat!.linkRateDown!)} ile çalışıyor. Sınır cihazın ağ girişi ya da kablonun kendisi olabilir.</p>}
+          {hat && hat.reasons.length > 0 && <details open><summary>Neden böyle çizildi</summary><ul>{hat.reasons.map(r => <li key={r}>{r}</li>)}</ul></details>}
+          <ElleBagla key={c.id} durum={durum} c={c} yolla={yolla} />
+        </section>
+      )}
+
+      {c.online && (
+        <section>
+          <h3>Hızlar <small>Mbps, bu cihaza inen ve çıkan</small></h3>
+          {olculen.length === 0
+            ? <p className="soluk">Bu cihaz ölçüm isteğine yanıt vermiyor. <button type="button" className="bag" onClick={katil}>Cihazı katarsan</button> ölçülür.</p>
+            : (
+              <ul className="hizlar">
+                {olculen.map(({ d, h, olur }) => (
+                  <li key={d.id}>
+                    <span className="ad"><b>{d.isGateway ? 'Modem' : adi(d)}</b>
+                      <small>{h?.olcum ? `${kaynak(durum, h.olcum, c.id, d.id)}, ${once(h.olcum.at)}` : 'Henüz ölçülmedi'}</small></span>
+                    {h?.olcum && !h.olcum.error && <Sayilar h={h} />}
+                    {olur && <button type="button" className="kucuk" onClick={() => yolla({ do: 'olc', id: c.id, to: d.id })}>Ölç</button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+        </section>
+      )}
+      {!c.online && <button type="button" className="ikinci" onClick={() => { yolla({ do: 'unut', id: c.id }); kapat() }}>Bu cihazı listeden çıkar</button>}
+    </aside>
+  )
+}
+
+/** Hızın nereden geldiği. Modemle arası çoğu zaman modemin içinden geçen başka bir ölçümden çıkar. */
+function kaynak(d: Durum, o: Olcum, a: string, b: string): string {
+  if (o.error) return o.error
+  if ([a, b].every(x => x === o.fromId || x === o.toId)) return o.note ?? YONTEMLER[o.method]
+  const adlar = [o.fromId, o.toId].filter(x => x !== a).map(x => d.devices.find(c => c.id === x)).filter(c => c !== undefined).map(adi)
+  return `${adlar.join(' ve ')} ile ölçümden`
+}
+
+function AdDuzenle({ c, yolla }: { c: Cihaz; yolla: (k: Komut) => void }) {
+  const [metin, setMetin] = useState<string | null>(null)
+  const kutu = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (metin !== null) kutu.current?.select() }, [metin === null])
+  if (metin === null) return (
+    <h2>{adi(c)}<button type="button" className="simge" onClick={() => setMetin(adi(c))} aria-label="Adını değiştir"><PencilSimpleIcon size={16} /></button></h2>
+  )
+  const bitir = () => { if (metin.trim() !== adi(c)) yolla({ do: 'ad', id: c.id, text: metin }); setMetin(null) }
+  return (
+    <form className="adForm" onSubmit={e => { e.preventDefault(); bitir() }}>
+      <input ref={kutu} value={metin} maxLength={60} aria-label="Cihazın adı" placeholder={c.name ?? c.ip} onChange={e => setMetin(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setMetin(null) } }} />
+      <button type="submit" className="kucuk">Kaydet</button>
+    </form>
+  )
+}
+
+const ORTAMLAR: { deger: string; ad: string; medium: Ortam; band?: string }[] = [
+  { deger: 'kablo', ad: 'Kablo', medium: 'Wired' }, { deger: '5', ad: 'Wi-Fi 5 GHz', medium: 'Wifi', band: '5' }, { deger: '2.4', ad: 'Wi-Fi 2,4 GHz', medium: 'Wifi', band: '2.4' },
+  { deger: '6', ad: 'Wi-Fi 6 GHz', medium: 'Wifi', band: '6' }, { deger: 'elektrik', ad: 'Elektrik hattı adaptörü', medium: 'Powerline' },
+]
+
+function ElleBagla({ durum, c, yolla }: { durum: Durum; c: Cihaz; yolla: (k: Komut) => void }) {
+  const hat = durum.links.find(l => l.deviceId === c.id)
+  const [acik, setAcik] = useState(false)
+  const [yer, setYer] = useState(hat?.parentId ?? '')
+  const [ortam, setOrtam] = useState(ORTAMLAR.find(o => o.medium === hat?.medium && o.band === hat?.band)?.deger ?? 'kablo')
+  const elle = hat?.parentCertainty === 'Manual' || hat?.mediumCertainty === 'Manual'
+  // Kendisi ya da kendi arkasındaki bir cihaz üst olarak seçilemez; harita döngüye girerdi.
+  const altinda = (id: string) => { for (let p: string | undefined = id, n = 0; p && n < 32; n++) { if (p === c.id) return true; p = durum.links.find(l => l.deviceId === p)?.parentId } return false }
+  const adaylar = durum.devices.filter(d => d.online && !altinda(d.id)).sort((a, b) => +b.isGateway - +a.isGateway || +KUTULAR.includes(turu(b)) - +KUTULAR.includes(turu(a)))
+  if (!acik) return (
+    <div className="dugmeler">
+      <button type="button" className="kucuk" onClick={() => setAcik(true)}>Yanlışsa düzelt</button>
+      {elle && <button type="button" className="kucuk" onClick={() => yolla({ do: 'bagla', id: c.id })}>Otomatiğe dön</button>}
+    </div>
+  )
+  return (
+    <form className="elle" onSubmit={e => { e.preventDefault(); const o = ORTAMLAR.find(x => x.deger === ortam)!; yolla({ do: 'bagla', id: c.id, to: yer || adaylar[0]?.id, medium: o.medium, band: o.band }); setAcik(false) }}>
+      <label>Bağlı olduğu yer<select value={yer} onChange={e => setYer(e.target.value)}>{adaylar.map(d => <option key={d.id} value={d.id}>{adi(d)}</option>)}{durum.extras.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
+      <label>Bağlantı türü<select value={ortam} onChange={e => setOrtam(e.target.value)}>{ORTAMLAR.map(o => <option key={o.deger} value={o.deger}>{o.ad}</option>)}</select></label>
+      <div className="dugmeler"><button type="submit" className="ana-dugme">Kaydet</button><button type="button" className="kucuk" onClick={() => setAcik(false)}>Vazgeç</button></div>
+    </form>
+  )
+}

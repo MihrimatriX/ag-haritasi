@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTrimmable>true</IsTrimmable>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Data\oui.bin" LogicalName="oui.bin" />
+    <InternalsVisibleTo Include="AgHaritasi.Tests" />
+  </ItemGroup>
+</Project>

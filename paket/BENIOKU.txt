@@ -1,0 +1,63 @@
+AĞ HARİTASI: evdeki cihazlar, neye bağlı oldukları ve hızları
+
+AÇMAK İÇİN
+1. Zip'i bir klasöre çıkar (zip'in içinden çalıştırma).
+2. AgHaritasi.exe dosyasına çift tıkla. Kurulum ve .NET gerekmez, kendi penceresinde açılır.
+3. Program imzasız olduğu için Windows ilk açılışta uyarabilir: "Ek bilgi" > "Yine de çalıştır".
+4. Tarama kendiliğinden başlar, bitince hızlar kendiliğinden ölçülür.
+En doğru sonuç için bu bilgisayar modeme kabloyla bağlı olsun. Kendi hattı yavaşsa ötekiler de
+en çok o kadar hızlı ölçülür.
+
+ÖTEKİ CİHAZLARI KATMAK (cihazlar arası hız için)
+"Cihaz kat" düğmesine bas.
+- Önce "İzin ver": Windows güvenlik duvarına yalnızca bu program ve yalnızca kendi ağın için kural ekler.
+- Telefon, tablet: ekrandaki kodu okut, sayfa ölçüm bitene kadar açık kalsın.
+- Başka bilgisayar: aynı adresi aç, sayfadaki programı indir ve çalıştır. Tarayıcıdan daha doğru ölçer.
+
+HANGİ CİHAZ NEYE BAĞLI
+Bunu kesin olarak yalnızca modem bilir. "Modemden oku" düğmesi:
+- Keenetic: modemin kullanıcı adı ve parolasıyla kendisi okur.
+- FRITZ!Box: parolasız okur, modemde uygulama erişimi açık olmalı.
+- Öteki modemler: modemin "bağlı cihazlar" sayfasını kopyala, uygulamaya yapıştır.
+Hiçbiri yapılmazsa harita tahmin yürütür, tahmin olan bağlantıyı kesik çizgiyle gösterir.
+Yanlış olanı cihaza tıklayıp elle düzeltebilirsin.
+
+SAYILAR NE ANLAMA GELİYOR
+294          İki uç arasında gerçekten veri aktarılarak ölçüldü (Mbps).
+en az 92     Cihaza kurulum yapılmadan ölçüldü. Hat en az bu kadar hızlı, daha hızlı olabilir.
+Bildirilen   Cihazın ya da modemin söylediği bağlantı hızı. Ölçüm değildir, gerçek hız bundan düşüktür.
+Ölçülemeyen cihazda sayı yerine nedeni yazar, sayı uydurulmaz.
+
+ÖLÇÜLEMEYENLER
+- İki ucunda da program ya da sayfa açık olmayan çiftler (örneğin TV ile akıllı priz arası).
+- Ping'e yanıt vermeyen cihazlar.
+- Misafir ağındaki cihazlar: modem onları birbirinden ayırır.
+- İnternet hızın. Uygulama yalnızca evin içindeki ağı ölçer.
+
+VERİLERİN
+Tarama yalnızca kendi ağında yapılır, sonuçlar yalnızca bu bilgisayarda durur:
+%LOCALAPPDATA%\AgHaritasi
+Modem parolası, istersen, Windows'un korumasıyla şifreli saklanır. Aynı pencereden silinir.
+Kaldırmak için programı ve o klasörü sil. "İzin ver"e bastıysan Windows güvenlik duvarındaki
+"Ag Haritasi" kuralını da kaldır.
+
+NE DENENDİ
+- 11 cihazlı, hat hızları bilinen sanal bir ev ağı. Program ve telefon sayfası ölçümleri bağımsız
+  bir araçla (iperf3) yüzde 6 içinde tuttu. İki telefon arası ölçüm yüzde 27'ye kadar düşük
+  çıkabildi, bu yüzden "en az" diye gösterilir.
+- Bu zip'teki Windows programı, Windows'u taklit eden bir ortamda (Wine) aynı sanal ağda: 11 cihazı
+  buldu, 13 hattı ölçtü, ikinci bilgisayar olarak katıldı, modem parolasını şifreli sakladı.
+- 62 otomatik test.
+
+NE DENENMEDİ
+- Gerçek Windows: uygulama penceresi, güvenlik duvarı izni, Wi-Fi bilgisinin okunması.
+- Gerçek bir modem. Keenetic taklit bir modemle denendi, FRITZ!Box yalnızca örnek yanıtlarla.
+- Gerçek telefon ve gerçek tarayıcı.
+
+SORUN ÇIKARSA
+- Az cihaz görünüyorsa: "Yeniden tara". Uyuyan telefonlar ekranı açılınca görünür.
+- Telefon sayfayı açamıyorsa: "Cihaz kat" > "İzin ver" ve telefonun aynı Wi-Fi'da olduğuna bak.
+- Program hata verip kapanıyorsa ya da ölçüm yarıda kalıyorsa ayrıntı burada yazar:
+  %LOCALAPPDATA%\AgHaritasi\hatalar.txt
+
+Kullanılan açık kaynak parçaların lisansları LISANSLAR.txt dosyasında.
