@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ağ Haritası: evdeki cihazlar, bağlantıları ve gerçek hızları</title>
+<meta name="description" content="Evdeki cihazları bulan, modeme giden yollarını çizen ve aralarındaki hızı ölçen Windows programı.">
+<link rel="icon" href="./simge.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./sayfa.css">
+</head>
+<body>
+<header class="giris">
+  <nav><a class="marka" href="#"><img src="./simge.svg" alt="" width="34" height="34">Ağ Haritası</a><a href="https://github.com/MihrimatriX/ag-haritasi">Kaynak kodu</a></nav>
+  <h1>Hangi cihaz nereden bağlı, gerçekte kaç Mbps alıyor?</h1>
+  <div class="ozet">
+    <p>Evdeki cihazları kendisi bulur, modeme giden yollarını çizer ve aralarındaki hızı ölçer. Windows için tek dosya, kurulum yok.</p>
+    <p><a class="indir" href="https://github.com/MihrimatriX/ag-haritasi/releases/latest">Windows için indir</a><small>64 bit Windows, yaklaşık 15 MB</small></p>
+  </div>
+</header>
+
+<main>
+<section class="ornek" aria-label="Çalışan örnek">
+  <iframe src="./ornek.html" title="Ağ Haritası, örnek bir evin kaydıyla çalışıyor"></iframe>
+  <p>Programın kendi ekranı. Bir cihaza tıkla ya da “Hızları ölç”e bas. Veriler sanal bir ev ağında kaydedildi: <!--cihazsayisi--> cihaz, <!--olcumsayisi--> ölçüm, iki kat hızlı oynuyor. <a href="./ornek.html">Tam ekran aç</a></p>
+</section>
+
+<section class="borular">
+  <div class="yazi">
+    <h2><!--borubaslik--></h2>
+    <p>Cihazın gösterdiği bağlantı hızı, hattın kâğıt üzerindeki sınırıdır. Dıştaki boru o sınır, içindeki dolgu ölçülen hız. Kalınlıklar orantılı, sayılar yukarıdaki örnekten.</p>
+  </div>
+  <ul><!--borular-->
+  </ul>
+</section>
+
+<section class="yontem">
+  <h2>Çoğu cihaza bir şey kurman gerekmez</h2>
+  <table>
+    <thead><tr><th scope="col">Ölçülen cihaz</th><th scope="col">Senden istenen</th><th scope="col">Çıkan sayı</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">TV, kamera, ağ diski, tekrarlayıcı</th><td>Hiçbir şey</td><td>“En az” hız. Hat bu kadarını taşıyor, daha hızlı da olabilir.</td></tr>
+      <tr><th scope="row">Telefon, tablet</th><td>Ekrandaki kodu okutmak</td><td>İnen ve çıkan hız, ayrı ayrı.</td></tr>
+      <tr><th scope="row">Başka bir bilgisayar</th><td>Aynı programı orada da açmak</td><td>İnen ve çıkan hız. En doğru sonuç bu yolla çıkar.</td></tr>
+      <tr><th scope="row">Ping'e yanıt vermeyen cihaz</th><td>Yapılacak bir şey yok</td><td>Sayı yerine ölçülemediği yazar.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="ikili">
+  <div>
+    <h2>Neyin neye bağlı olduğunu modem söyler</h2>
+    <p>Hangi cihazın hangi girişte ya da hangi Wi-Fi bandında olduğunu kesin olarak yalnızca modem bilir. Keenetic ve FRITZ!Box'tan program kendisi okur. Öteki modemlerde “bağlı cihazlar” sayfasını kopyalayıp yapıştırırsın.</p>
+    <p>Okunamayan bağlantı haritada kesik çizgiyle, tahmin olarak durur. Yanlışsa cihaza tıklayıp düzeltirsin.</p>
+  </div>
+  <div>
+    <h2>İlk açılış</h2>
+    <ol>
+      <li>Zip'i indirip bir klasöre çıkar.</li>
+      <li><b>AgHaritasi.exe</b> dosyasını aç. Program imzasız olduğu için Windows uyarırsa “Ek bilgi”, sonra “Yine de çalıştır”.</li>
+      <li>Tarama ve ölçüm kendiliğinden başlar. Bilgisayar modeme kabloyla bağlıysa sonuç daha doğru çıkar.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="ikili">
+  <div>
+    <h2>Sonuçlar bilgisayarında kalır</h2>
+    <p>Tarama yalnızca kendi ağında yapılır. Cihaz listesi ve ölçümler dışarı gönderilmez. Modem parolasını saklamasını istersen Windows'un korumasıyla şifreler.</p>
+  </div>
+  <div>
+    <h2>Ne denendi, ne denenmedi</h2>
+    <p>Hat hızları bilinen, <!--cihazsayisi--> cihazlı sanal bir ev ağında denendi. Ölçümler bağımsız bir araçla yüzde 6 içinde tuttu; iki telefon arasındaki ölçüm yüzde 27'ye kadar düşük çıkabildi.</p>
+    <p>Gerçek bir evde, gerçek Windows'ta ve gerçek bir modemde henüz denenmedi.</p>
+  </div>
+</section>
+</main>
+
+<footer><a class="indir" href="https://github.com/MihrimatriX/ag-haritasi/releases/latest">Windows için indir</a><a href="https://github.com/MihrimatriX/ag-haritasi">Kaynak kodu</a><a href="https://github.com/MihrimatriX/ag-haritasi/issues">Sorun bildir</a></footer>
+</body>
+</html>
