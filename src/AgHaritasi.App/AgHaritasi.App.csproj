@@ -25,7 +25,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AgHaritasi.Core\AgHaritasi.Core.csproj" />
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.1" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
     <InternalsVisibleTo Include="AgHaritasi.Tests" />
     <EmbeddedResource Include="..\..\web\dist\**\*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

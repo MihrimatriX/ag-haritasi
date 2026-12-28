@@ -3,6 +3,9 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using AgHaritasi.Core.Identify;
 
+// Windows parçaları yalnızca System32'den yüklenir; programın yanına bırakılmış bir dosya araya giremez.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace AgHaritasi.Core.Net;
 
 public sealed record Neighbor(IPAddress Ip, string Mac, bool Fresh);

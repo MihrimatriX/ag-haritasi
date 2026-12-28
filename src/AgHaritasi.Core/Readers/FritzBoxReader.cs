@@ -19,7 +19,7 @@ public sealed class FritzBoxReader : IRouterReader
     public async Task<RouterTable> ReadAsync(RouterLogin login, CancellationToken ct)
     {
         using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(4) })
-        { BaseAddress = new Uri($"http://{login.Host}:49000/"), Timeout = TimeSpan.FromSeconds(10) };
+        { BaseAddress = new Uri($"http://{login.Host}:49000/"), Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = RouterReaders.MaxReply };
         try
         {
             var count = await CallAsync(http, "GetHostNumberOfEntries", "", ct);

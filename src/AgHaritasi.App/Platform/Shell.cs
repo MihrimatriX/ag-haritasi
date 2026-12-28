@@ -2,12 +2,18 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
+// Windows parçaları yalnızca System32'den yüklenir; programın yanına (çoğu zaman İndirilenler klasörü) bırakılmış bir dosya araya giremez.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace AgHaritasi.App.Platform;
 
 /// <summary>Windows'a dokunan her şey burada: pencere, güvenlik duvarı, ayar sayfası.</summary>
 public static partial class Shell
 {
     private const string Rule = "Ag Haritasi";
+
+    /// <summary>Tam yol: yalnızca ad verilirse Windows önce programın kendi klasörüne bakar.</summary>
+    private static string System32(string file) => Path.Combine(Environment.SystemDirectory, file);
 
     /// <summary>Arayüzü adres çubuğu olmayan kendi penceresinde açar. Edge yoksa varsayılan tarayıcıda.</summary>
     public static void OpenWindow(string url)
@@ -40,7 +46,7 @@ public static partial class Shell
         if (!OperatingSystem.IsWindows()) return true;
         try
         {
-            using var p = Process.Start(new ProcessStartInfo("netsh", ["advfirewall", "firewall", "show", "rule", "name=" + Rule]) { RedirectStandardOutput = true, CreateNoWindow = true });
+            using var p = Process.Start(new ProcessStartInfo(System32("netsh.exe"), ["advfirewall", "firewall", "show", "rule", "name=" + Rule]) { RedirectStandardOutput = true, CreateNoWindow = true });
             if (p is null) return false;
             var text = p.StandardOutput.ReadToEnd();
             return p.WaitForExit(4000) && p.ExitCode == 0 && text.Contains(Rule, StringComparison.OrdinalIgnoreCase);
@@ -55,10 +61,11 @@ public static partial class Shell
     public static async Task<bool> OpenFirewallAsync()
     {
         if (!OperatingSystem.IsWindows() || Environment.ProcessPath is not { } exe || exe.Contains('"')) return false;
-        var line = $"/d /s /c \"netsh advfirewall firewall delete rule name=all program=\"{exe}\" & netsh advfirewall firewall add rule name=\"{Rule}\" dir=in action=allow program=\"{exe}\" profile=any remoteip=localsubnet enable=yes\"";
+        var netsh = System32("netsh.exe");
+        var line = $"/d /s /c \"\"{netsh}\" advfirewall firewall delete rule name=all program=\"{exe}\" & \"{netsh}\" advfirewall firewall add rule name=\"{Rule}\" dir=in action=allow program=\"{exe}\" profile=any remoteip=localsubnet enable=yes\"";
         try
         {
-            using var p = Process.Start(new ProcessStartInfo("cmd.exe", line) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden });
+            using var p = Process.Start(new ProcessStartInfo(System32("cmd.exe"), line) { UseShellExecute = true, Verb = "runas", WorkingDirectory = Environment.SystemDirectory, WindowStyle = ProcessWindowStyle.Hidden });
             if (p is null) return false;
             await p.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(60));
             return FirewallOpened();
