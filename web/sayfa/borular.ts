@@ -18,7 +18,5 @@ export function borular({ durum: d }: Kayit): Record<string, string> {
   return {
     borular: satir,
     borubaslik: `Bağlantı ${Math.round(fark.bildirilen)} diyor, hattan ${hizYaz(fark.inen)} geçiyor`,
-    cihazsayisi: String(d.devices.length),
-    olcumsayisi: String(d.measurements.length),
   }
 }

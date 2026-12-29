@@ -41,19 +41,12 @@ nav { display: flex; align-items: center; justify-content: space-between; gap: 2
 .borular li p b { display: block; }
 .borular li p span { color: #a9b7c2; font-size: 15px; }
 
-.yontem, .ikili { padding: 72px var(--kenar) 0; }
-table { width: 100%; margin-top: 26px; border-collapse: collapse; }
-th, td { padding: 17px 28px 17px 0; border-top: 1px solid var(--cizgi); text-align: left; vertical-align: top; font-weight: 400; }
-thead th { border: 0; padding-block: 0 10px; color: var(--ikincil); font-size: 15px; }
-tbody th { width: 34%; font-weight: 640; }
-tbody td:first-of-type { width: 27%; }
-.ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
-.ikili p, .ikili ol { max-width: 35em; margin-top: 14px; }
-.ikili ol { padding-left: 1.3em; }
-.ikili li + li { margin-top: 9px; }
-.ikili li::marker { font-weight: 660; }
+.bilgi { padding: 64px var(--kenar) 0; }
+.bilgi dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 48px; margin: 0; }
+.bilgi dt { font-weight: 680; font-stretch: 108%; }
+.bilgi dd { margin: 6px 0 0; max-width: 32em; color: var(--ikincil); font-size: 16px; }
 
-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; margin-top: 88px; padding: 34px var(--kenar); background: var(--sari); color: var(--sariYazi); }
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; margin-top: 72px; padding: 26px var(--kenar); background: var(--sari); color: var(--sariYazi); }
 
 @media (max-width: 760px) {
   .giris { padding-bottom: 190px; }
@@ -61,11 +54,9 @@ footer { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; ma
   .ornek { margin-top: -160px; padding: 0 12px; }
   .ornek iframe { height: 640px; }
   .borular { margin-top: 60px; }
-  .borular .yazi, .ikili { grid-template-columns: 1fr; }
+  .borular .yazi, .bilgi dl { grid-template-columns: 1fr; }
   .borular li { grid-template-columns: 17vw 1fr max-content; gap: 12px; padding-right: 20px; }
-  .yontem, .ikili { padding-top: 56px; }
-  thead { display: none; }
-  tbody tr { display: block; padding: 14px 0; border-top: 1px solid var(--cizgi); }
-  tbody th, tbody td, tbody td:first-of-type { display: block; width: auto; padding: 2px 0; border: 0; }
+  .bilgi { padding-top: 48px; }
+  .bilgi dl { gap: 24px; }
 }
 @media (forced-colors: active) { .boru, .boru span { forced-color-adjust: none; } }
