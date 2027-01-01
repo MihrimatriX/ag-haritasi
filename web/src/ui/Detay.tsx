@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { CheckIcon } from '@phosphor-icons/react/dist/csr/Check'
+import { CopySimpleIcon } from '@phosphor-icons/react/dist/csr/CopySimple'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple'
 import { XIcon } from '@phosphor-icons/react/dist/csr/X'
-import { adi, hizi, hizYaz, kartAdi, KUTULAR, msYaz, olculebilir, once, oranYaz, ortamAdi, ortamBelirsiz, ortamRengi, ortamSinifi, tahmin, tekYer, TURLER, turu, YONTEMLER } from './bilgi.ts'
+import { adi, hizi, hizYaz, kartAdi, KUTULAR, msYaz, olculebilir, once, oranYaz, ortamAdi, ortamBelirsiz, ortamRengi, ortamSinifi, sinyalSeviye, tahmin, tekYer, TURLER, turu, YONTEMLER } from './bilgi.ts'
 import { Cizim } from './cizim.tsx'
 import { kalinlik } from './duzen.ts'
 import { Hizi } from './Harita.tsx'
@@ -19,6 +21,10 @@ export function Detay({ durum, cihaz: c, yolla, sec, kapat, katil }: { durum: Du
   return (
     <aside className="detay" aria-label={`${adi(c)} ayrıntıları`}>
       <div className="vitrin" style={{ '--vurgu': ortamRengi(hat?.medium, hat?.band) } as React.CSSProperties}>
+        <div className="vitrinDurum">
+          <span className={`durumHap${c.online ? ' acik' : ' kapali'}`}>{c.online ? 'Çevrimiçi' : 'Çevrimdışı'}</span>
+          {c.online && c.ping && <span className="durumHap">{msYaz(c.ping.median)}</span>}
+        </div>
         <Cizim tur={turu(c)} ad={adi(c)} boy={102} />
         <button type="button" className="simge" onClick={kapat} aria-label="Ayrıntıları kapat"><XIcon size={18} /></button>
       </div>
@@ -51,14 +57,17 @@ export function Detay({ durum, cihaz: c, yolla, sec, kapat, katil }: { durum: Du
             ? <p className="soluk">Bu cihaz ölçüm isteğine yanıt vermiyor. <button type="button" className="bag" onClick={katil}>Cihazı katarsan</button> ölçülür.</p>
             : (
               <ul className="hizlar">
-                {olculen.map(({ d, h, olur }) => (
-                  <li key={d.id}>
-                    <span className="ad"><b>{d.isGateway ? 'Modem' : adi(d)}</b>
-                      <small>{h?.olcum ? `${kaynak(durum, h.olcum, c.id, d.id)}, ${once(h.olcum.at)}` : 'Henüz ölçülmedi'}</small></span>
-                    {h?.olcum && !h.olcum.error && <Hizi h={h} />}
-                    {olur && <button type="button" className="kucuk" onClick={() => yolla({ do: 'olc', id: c.id, to: d.id })} aria-label={`${adi(d)} ile arasını ölç`}>Ölç</button>}
-                  </li>
-                ))}
+                {olculen.map(({ d, h, olur }) => {
+                  const suruyor = !!durum.test && [durum.test.fromId, durum.test.toId].every(x => x === c.id || x === d.id)
+                  return (
+                    <li key={d.id} className={suruyor ? 'olcuyorSatir' : undefined}>
+                      <span className="ad"><b>{d.isGateway ? 'Modem' : adi(d)}</b>
+                        <small>{suruyor ? 'Ölçülüyor…' : h?.olcum ? `${kaynak(durum, h.olcum, c.id, d.id)}, ${once(h.olcum.at)}` : 'Henüz ölçülmedi'}</small></span>
+                      {h?.olcum && !h.olcum.error && <Hizi h={h} />}
+                      {olur && <button type="button" className="kucuk" disabled={suruyor} onClick={() => yolla({ do: 'olc', id: c.id, to: d.id })} aria-label={`${adi(d)} ile arasını ölç`}>{suruyor ? 'Ölçülüyor' : 'Ölç'}</button>}
+                    </li>
+                  )
+                })}
               </ul>
             )}
         </section>
@@ -67,8 +76,8 @@ export function Detay({ durum, cihaz: c, yolla, sec, kapat, katil }: { durum: Du
       <section>
         <h3>Cihaz</h3>
         <dl className="kunye">
-          <div><dt>Adres</dt><dd>{c.ip}</dd></div>
-          {c.mac && <div><dt>MAC</dt><dd>{c.mac}{c.randomMac && <small>Gizlilik için rastgele</small>}</dd></div>}
+          <div><dt>Adres</dt><dd><Kopyala deger={c.ip} ad="IP adresi" /></dd></div>
+          {c.mac && <div><dt>MAC</dt><dd><Kopyala deger={c.mac} ad="MAC adresi" />{c.randomMac && <small>Gizlilik için rastgele</small>}</dd></div>}
           {(c.model ?? c.vendor) && <div><dt>{c.model ? 'Model' : 'Üretici'}</dt><dd>{c.model ?? c.vendor}</dd></div>}
           {c.ping && <div><dt>Gecikme</dt><dd>{msYaz(c.ping.median)}</dd></div>}
           {!c.online && <div><dt>Son görülme</dt><dd>{once(c.lastSeen)}</dd></div>}
@@ -87,6 +96,33 @@ export function Detay({ durum, cihaz: c, yolla, sec, kapat, katil }: { durum: Du
   )
 }
 
+function Kopyala({ deger, ad }: { deger: string; ad: string }) {
+  const [tamam, setTamam] = useState(false)
+  useEffect(() => {
+    if (!tamam) return
+    const t = setTimeout(() => setTamam(false), 1800)
+    return () => clearTimeout(t)
+  }, [tamam])
+  return (
+    <span className="kopyaSatir">
+      <code>{deger}</code>
+      <button type="button" className="kopyaDugme" aria-label={`${ad} kopyala`} title={tamam ? 'Kopyalandı' : `${ad} kopyala`}
+        onClick={() => { void navigator.clipboard?.writeText(deger).then(() => setTamam(true)) }}>
+        {tamam ? <CheckIcon size={14} weight="bold" /> : <CopySimpleIcon size={14} />}
+      </button>
+    </span>
+  )
+}
+
+function SinyalCubuk({ dbm }: { dbm: number }) {
+  const seviye = sinyalSeviye(dbm)
+  return (
+    <span className={`sinyalCubuk s${seviye}`} aria-hidden="true">
+      {[1, 2, 3, 4].map(i => <i key={i} className={i <= seviye ? 'dolu' : undefined} />)}
+    </span>
+  )
+}
+
 /** Bildirilen bağlantı hızı ile ölçülen yan yana; Wi-Fi'da aradaki farkın nereden geldiği. */
 function HizNeden({ durum, c, hat }: { durum: Durum; c: Cihaz; hat: Hat }) {
   const h = durum.speeds.find(x => x.deviceId === c.id)
@@ -95,10 +131,14 @@ function HizNeden({ durum, c, hat }: { durum: Durum; c: Cihaz; hat: Hat }) {
   if (!bildirilen || !olculen) return null
   const kesin = h!.down === olculen ? h!.downExact : h!.upExact
   const ping = durum.measurements.find(o => o.id === (h!.down === olculen ? h!.downBy : h!.upBy))?.method === 'PingLoad'
+  const yuzde = Math.min(100, 100 * olculen / bildirilen)
   return (
     <section className="aciklama" style={{ '--vurgu': ortamRengi(hat.medium, hat.band) } as React.CSSProperties}>
-      <h3>Hattın hızı</h3>
-      <div className="oran" role="img" aria-label={`Bildirilen ${oranYaz(bildirilen)}, ölçülen ${kesin ? '' : 'en az '}${hizYaz(olculen)} Mbps`}><span style={{ width: `${Math.min(100, 100 * olculen / bildirilen)}%` }} /></div>
+      <div className="aciklamaBas">
+        <h3>Hattın hızı</h3>
+        <span className="verimHap">%{Math.round(yuzde)}</span>
+      </div>
+      <div className="oran" role="img" aria-label={`Bildirilen ${oranYaz(bildirilen)}, ölçülen ${kesin ? '' : 'en az '}${hizYaz(olculen)} Mbps`}><span style={{ width: `${yuzde}%` }} /></div>
       <div className="oranlar">
         <span><b>{!kesin && 'en az '}{hizYaz(olculen)} Mbps</b><small>ölçülen</small></span>
         <span><b>{oranYaz(bildirilen)}</b><small>bildirilen bağlantı hızı</small></span>
@@ -127,17 +167,19 @@ function Guzergah({ durum, c, sec }: { durum: Durum; c: Cihaz; sec: (id: string)
         const d = durum.devices.find(x => x.id === id), ek = durum.extras.find(x => x.id === id)
         const l = i > 0 ? durum.links.find(x => x.deviceId === id) : undefined
         const h = durum.speeds.find(x => x.deviceId === id)
-        const bilgi = l && [
-          l.port,
-          l.signalDbm !== undefined ? `sinyal ${l.signalDbm >= -60 ? 'güçlü' : l.signalDbm >= -70 ? 'orta' : 'zayıf'} (${l.signalDbm} dBm)` : null,
-        ].filter(Boolean).join(' · ')
+        const sinyalMetin = l?.signalDbm !== undefined ? `sinyal ${l.signalDbm >= -60 ? 'güçlü' : l.signalDbm >= -70 ? 'orta' : 'zayıf'} (${l.signalDbm} dBm)` : null
         return (
           <li key={id}>
             {i > 0 && (
               <div className="ara">
                 <i className={`renk ${ortamSinifi(l?.medium ?? 'Unknown', l?.band)}${tahmin(l) ? ' tahmin' : ''}`} style={{ width: kalinlik(Math.max(h?.down ?? 0, h?.up ?? 0)) }} />
                 <span><b>{ortamAdi(l?.medium ?? 'Unknown', l?.band)}</b>{tahmin(l) && ', tahmin'}
-                  {bilgi && <small>{bilgi}</small>}
+                  {(l?.port || sinyalMetin) && (
+                    <small className="araBilgi">
+                      {l?.port && <span className="girisEtiket">{l.port}</span>}
+                      {l?.signalDbm !== undefined && <><SinyalCubuk dbm={l.signalDbm} /><span>{sinyalMetin}</span></>}
+                    </small>
+                  )}
                   {l?.linkRateDown !== undefined && <small>Bildirilen {oranYaz(l.linkRateDown)}, ölçüm değil</small>}</span>
               </div>
             )}
@@ -170,7 +212,7 @@ function AdDuzenle({ c, yolla }: { c: Cihaz; yolla: (k: Komut) => void }) {
   const bitir = () => { if (metin.trim() !== adi(c)) yolla({ do: 'ad', id: c.id, text: metin }); setMetin(null) }
   return (
     <form className="adForm" onSubmit={e => { e.preventDefault(); bitir() }}>
-      <input ref={kutu} value={metin} maxLength={60} aria-label="Cihazın adı" placeholder={c.name ?? c.ip} onChange={e => setMetin(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setMetin(null) } }} />
+      <input name="deviceName" ref={kutu} value={metin} maxLength={60} aria-label="Cihazın adı" placeholder={c.name ?? c.ip} onChange={e => setMetin(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setMetin(null) } }} />
       <button type="submit" className="kucuk">Kaydet</button>
     </form>
   )
@@ -183,23 +225,30 @@ const ORTAMLAR: { deger: string; ad: string; medium: Ortam; band?: string }[] = 
 
 function ElleBagla({ durum, c, yolla }: { durum: Durum; c: Cihaz; yolla: (k: Komut) => void }) {
   const hat = durum.links.find(l => l.deviceId === c.id)
+  const ortamBul = (h?: Hat) => ORTAMLAR.find(o => o.medium === h?.medium && o.band === h?.band)?.deger ?? 'kablo'
   const [acik, setAcik] = useState(false)
   const [yer, setYer] = useState(hat?.parentId ?? '')
-  const [ortam, setOrtam] = useState(ORTAMLAR.find(o => o.medium === hat?.medium && o.band === hat?.band)?.deger ?? 'kablo')
+  const [ortam, setOrtam] = useState(ortamBul(hat))
   const elle = hat?.parentCertainty === 'Manual' || hat?.mediumCertainty === 'Manual'
   // Kendisi ya da kendi arkasındaki bir cihaz üst olarak seçilemez; harita döngüye girerdi.
   const altinda = (id: string) => { for (let p: string | undefined = id, n = 0; p && n < 32; n++) { if (p === c.id) return true; p = durum.links.find(l => l.deviceId === p)?.parentId } return false }
   const adaylar = durum.devices.filter(d => d.online && !altinda(d.id)).sort((a, b) => +b.isGateway - +a.isGateway || +KUTULAR.includes(turu(b)) - +KUTULAR.includes(turu(a)))
+  const ekAdaylar = durum.extras.filter(e => !altinda(e.id))
+  const ac = () => {
+    setYer(hat?.parentId ?? adaylar[0]?.id ?? '')
+    setOrtam(ortamBul(hat))
+    setAcik(true)
+  }
   if (!acik) return (
     <div className="dugmeler">
-      <button type="button" className="kucuk" onClick={() => setAcik(true)}>Yanlışsa düzelt</button>
+      <button type="button" className="kucuk" onClick={ac}>Yanlışsa düzelt</button>
       {elle && <button type="button" className="kucuk" onClick={() => yolla({ do: 'bagla', id: c.id })}>Otomatiğe dön</button>}
     </div>
   )
   return (
     <form className="elle" onSubmit={e => { e.preventDefault(); const o = ORTAMLAR.find(x => x.deger === ortam)!; yolla({ do: 'bagla', id: c.id, to: yer || adaylar[0]?.id, medium: o.medium, band: o.band }); setAcik(false) }}>
-      <label>Bağlı olduğu yer<select value={yer} onChange={e => setYer(e.target.value)}>{adaylar.map(d => <option key={d.id} value={d.id}>{adi(d)}</option>)}{durum.extras.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
-      <label>Bağlantı türü<select value={ortam} onChange={e => setOrtam(e.target.value)}>{ORTAMLAR.map(o => <option key={o.deger} value={o.deger}>{o.ad}</option>)}</select></label>
+      <label>Bağlı olduğu yer<select name="parentId" value={yer} onChange={e => setYer(e.target.value)}>{adaylar.map(d => <option key={d.id} value={d.id}>{adi(d)}</option>)}{ekAdaylar.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
+      <label>Bağlantı türü<select name="medium" value={ortam} onChange={e => setOrtam(e.target.value)}>{ORTAMLAR.map(o => <option key={o.deger} value={o.deger}>{o.ad}</option>)}</select></label>
       <div className="dugmeler"><button type="submit" className="ana-dugme">Kaydet</button><button type="button" className="kucuk" onClick={() => setAcik(false)}>Vazgeç</button></div>
     </form>
   )

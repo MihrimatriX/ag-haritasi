@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -44,7 +45,7 @@ public static partial class Adapter
     internal static AdapterInfo ParseIw(AdapterInfo info, string text)
     {
         string? M(Regex r) => r.Match(text) is { Success: true } m ? m.Groups[1].Value : null;
-        double? D(Regex r) => double.TryParse(M(r), out var v) ? v : null;
+        double? D(Regex r) => double.TryParse(M(r), CultureInfo.InvariantCulture, out var v) ? v : null;
         return info with
         {
             Bssid = MacAddress.Normalize(M(IwBssid())),

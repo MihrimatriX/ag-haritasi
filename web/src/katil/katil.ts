@@ -15,31 +15,39 @@ function hiz(mbps: number | null) {
   if (mbps !== null) yaz('hizSayi', sayi(mbps))
 }
 
+function hal(sinif: 'bekliyor' | 'bagli' | 'kopuk') {
+  document.body.classList.remove('hal-bekliyor', 'hal-bagli', 'hal-kopuk')
+  document.body.classList.add('hal-' + sinif)
+}
+
 /** Telefon, tablet ve televizyonların açtığı sayfa. */
 function tarayici() {
   const isler: { [no: number]: Calisan } = {}
   let ayrildi = false, sayac = 0
   let soket: WebSocket | null = null
 
+  hal('bekliyor')
   if (/Windows NT/.test(navigator.userAgent)) goster('indir', true)
   bul('ayril').onclick = () => {
     ayrildi = !ayrildi
     yaz('ayril', ayrildi ? 'Yeniden katıl' : 'Ölçümden ayrıl')
-    if (ayrildi) { if (soket) soket.close(); durum('Ayrıldın', 'Bu cihaz artık ölçülmüyor.') } else baglan()
+    if (ayrildi) { if (soket) soket.close(); hal('kopuk'); durum('Ayrıldın', 'Bu cihaz artık ölçülmüyor.') } else { hal('bekliyor'); baglan() }
   }
   baglan()
 
   function durum(baslik: string, metin: string) { yaz('baslik', baslik); yaz('metin', metin) }
 
   function baglan() {
-    const s = soket = new WebSocket('ws://' + location.host + '/katilim')
+    const proto = location.protocol === 'https:' ? 'wss://' : 'ws://'
+    const s = soket = new WebSocket(proto + location.host + '/katilim')
     let ret = false
     const yolla = (o: object) => { if (s.readyState === 1) s.send(JSON.stringify(o)) }
     s.onopen = () => yolla({ hello: { kind: 'Browser', rtc: typeof RTCPeerConnection === 'function' } })
     s.onmessage = e => {
-      const m = JSON.parse(e.data as string) as { welcome?: { name: string; hubName: string }; refused?: string; order?: Is; rtc?: Isaret }
-      if (m.refused) { ret = true; durum('Katılamadı', m.refused); return }
-      if (m.welcome) { durum('Katıldın', 'Bu cihaz haritada “' + m.welcome.name + '” olarak görünüyor. Ölçüm kendiliğinden başlar; bitene kadar bu sayfa ve ekran açık kalsın.'); return }
+      let m: { welcome?: { name: string; hubName: string }; refused?: string; order?: Is; rtc?: Isaret }
+      try { m = JSON.parse(e.data as string) as typeof m } catch { return }
+      if (m.refused) { ret = true; hal('kopuk'); durum('Katılamadı', m.refused); return }
+      if (m.welcome) { hal('bagli'); durum('Katıldın', 'Bu cihaz haritada “' + m.welcome.name + '” olarak görünüyor. Ölçüm kendiliğinden başlar; bitene kadar bu sayfa ve ekran açık kalsın.'); return }
       if (m.rtc) { const c = isler[m.rtc.no]; if (c && c.isaret) c.isaret(m.rtc); return }
       if (m.order) isYap(m.order, yolla)
     }
@@ -47,8 +55,9 @@ function tarayici() {
       for (const no of Object.keys(isler)) isler[+no].iptal()
       hiz(null)
       if (ayrildi || soket !== s) return
+      hal('kopuk')
       if (!ret) durum('Bağlantı yok', 'Bilgisayardaki Ağ Haritası uygulaması açık mı? Açılınca kendiliğinden bağlanır.')
-      setTimeout(() => { if (!ayrildi && soket === s) baglan() }, ret ? 10000 : 2500)
+      setTimeout(() => { if (!ayrildi && soket === s) { hal('bekliyor'); baglan() } }, ret ? 10000 : 2500)
     }
   }
 
@@ -76,10 +85,12 @@ function tarayici() {
 /** Öteki bilgisayarlarda çalışan programın kendi penceresi. */
 function program() {
   let bitti = false
+  hal('bekliyor')
   bul('ayril').onclick = () => {
     bitti = true
     fetch('/kapat', { method: 'POST' }).catch(() => {})
     hiz(null)
+    hal('kopuk')
     yaz('baslik', 'Ayrıldın')
     yaz('metin', 'Program kapandı. Bu pencereyi kapatabilirsin.')
     goster('ayril', false)
@@ -88,10 +99,11 @@ function program() {
     if (bitti) return
     fetch('/durum').then(r => r.json()).then((d: { connected: boolean; hub: string; name?: string; liveMbps?: number; error?: string }) => {
       if (bitti) return
+      hal(d.connected ? 'bagli' : 'bekliyor')
       yaz('baslik', d.connected ? 'Katıldın' : 'Bağlanıyor')
       yaz('metin', d.connected ? 'Bu bilgisayar haritada “' + (d.name || '') + '” olarak görünüyor. Ölçümler bitene kadar pencere açık kalsın; kapatınca program da kapanır.' : d.error || d.hub + ' adresine bağlanılıyor.')
       hiz(d.liveMbps === undefined ? null : d.liveMbps)
-    }).catch(() => { yaz('baslik', 'Program kapandı'); yaz('metin', 'Bu pencereyi kapatabilirsin.'); hiz(null) })
+    }).catch(() => { hal('kopuk'); yaz('baslik', 'Program kapandı'); yaz('metin', 'Bu pencereyi kapatabilirsin.'); hiz(null) })
     setTimeout(sor, 700)
   }
   sor()

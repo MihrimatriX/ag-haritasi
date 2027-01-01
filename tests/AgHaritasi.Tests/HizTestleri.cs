@@ -140,4 +140,31 @@ public class HizTestleri
         Assert.InRange(r.Seconds, 0.4, 0.8);
         Assert.True(r.Mbps > 200, $"{r.Mbps}");
     }
+
+    [Fact]
+    public async Task FlowMeter_gec_gelen_dilimde_tasmaz_ve_SpeedServer_zaman_asimini_temizler()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var liveCalls = 0;
+        var meter = new FlowMeter(0.1, 0.2, _ => liveCalls++);
+        meter.Add(64_000);
+        await Task.Delay(250, ct);
+        meter.Add(64_000);
+        Assert.True(liveCalls >= 1);
+
+        await using var server = new SpeedServer();
+        var token = Guid.NewGuid();
+        server.Expect(token, 2);
+        var wait = server.WaitAsync(token, 2, TimeSpan.FromMilliseconds(150), ct);
+        var one = await SpeedServer.ConnectAsync(new IPEndPoint(IPAddress.Loopback, server.Port), null, token, 1, TimeSpan.FromSeconds(2), ct);
+        Assert.Null(await wait);
+        // Sunucu zaman aşımında yarım kalan soketi kapatmış olmalı.
+        try
+        {
+            var n = await one[0].ReceiveAsync(new byte[1], ct).AsTask().WaitAsync(TimeSpan.FromSeconds(2), ct);
+            Assert.Equal(0, n);
+        }
+        catch (System.Net.Sockets.SocketException) { }
+        finally { Flow.Close(one); }
+    }
 }

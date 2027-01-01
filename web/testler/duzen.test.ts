@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { kartAdi, kisaUretici } from '../src/ui/bilgi.ts'
+import { hizi, kartAdi, kisaUretici, sinyalSeviye } from '../src/ui/bilgi.ts'
 import { OLCU, yerlestir, type Duzen, type Kablo } from '../src/ui/duzen.ts'
+import { Olcer } from '../src/katil/olcer.ts'
 
 const veri = (ad: string) => JSON.parse(readFileSync(new URL(`../../benzetim/ornek/${ad}.json`, import.meta.url), 'utf8'))
 const PENCERELER = [{ en: 1360, boy: 640 }, { en: 1920, boy: 900 }, { en: 980, boy: 600 }, { en: 480, boy: 620 }]
@@ -86,4 +87,33 @@ test('Wi-Fi kartının adı kısalır, nesli bir kez yazılır', () => {
 test('üst yarıda Wi-Fi, alt yarıda kablo ve belirsizler durur', () => {
   const d = veri('tarama'), z = yerlestir(d, PENCERELER[0]!)
   for (const k of z.kablolar.filter(k => k.ust === z.modem.cihaz!.id)) assert.equal(k.yon, ['kablo', 'belirsiz'].includes(k.sinif) ? 1 : -1, k.sinif)
+})
+
+test('döngülü üst bağlantılar yerleşimi kilitlemez', () => {
+  const d = structuredClone(veri('modem'))
+  const a = d.devices.find((c: any) => !c.isGateway && c.kind === 'AccessPoint')!
+  const b = d.devices.find((c: any) => !c.isGateway && c.id !== a.id)!
+  d.links = d.links.map((l: any) => l.deviceId === a.id ? { ...l, parentId: b.id } : l.deviceId === b.id ? { ...l, parentId: a.id } : l)
+  const z = yerlestir(d, PENCERELER[0]!)
+  assert.ok(z.en > 0 && z.boy > 0)
+})
+
+test('Olcer sıfır başlangıç zamanında ve sinyalSeviye kademelerinde doğru çalışır', () => {
+  let simdi = 0
+  const o = new Olcer(1, 2, undefined, () => simdi)
+  for (let ms = 0; ms <= 3000; ms += 100) { simdi = ms; o.ekle(125_000) }
+  assert.ok(o.bitti)
+  assert.equal(o.sonuc(), 10)
+  assert.deepEqual([-50, -60, -70, -82].map(sinyalSeviye), [4, 3, 2, 1])
+})
+
+test('hizi hatalı ölçümü ve tek yönlü çok duraklı ölçümü kaybetmez', () => {
+  const d = structuredClone(veri('modem'))
+  const ben = d.devices.find((c: any) => c.isSelf)!
+  const tv = d.devices.find((c: any) => c.name === 'Salon TV')!
+  const kam = d.devices.find((c: any) => c.name === 'ipcam-giris')!
+  const hatali = { ...d, speeds: d.speeds.filter((s: any) => s.deviceId !== tv.id), measurements: [{ id: 'e1', fromId: ben.id, toId: tv.id, method: 'PingLoad', at: d.scannedAt, error: 'Yanıt yok' }] }
+  assert.equal(hizi(hatali, tv.id, null)?.olcum?.error, 'Yanıt yok')
+  const tekYon = { ...d, measurements: [{ id: 'u1', fromId: kam.id, toId: ben.id, method: 'Tcp', forwardMbps: 42, at: d.scannedAt }] }
+  assert.equal(hizi(tekYon, kam.id, null)?.cikan, 42)
 })

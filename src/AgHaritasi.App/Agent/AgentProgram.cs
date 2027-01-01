@@ -44,7 +44,7 @@ public static partial class AgentProgram
             var path = c.Request.Path.Value ?? "/";
             if (path == "/hiz") { await runner.HandleSpeedAsync(c); return; }
             if (!Web.IsLocal(c)) { await Web.TextAsync(c, 403, ""); return; }
-            if (path == "/durum") { _seen = Environment.TickCount64; await c.Response.WriteAsJsonAsync(_status, Json.Default.AgentStatus); return; }
+            if (path == "/durum") { Volatile.Write(ref _seen, Environment.TickCount64); await c.Response.WriteAsJsonAsync(_status, Json.Default.AgentStatus); return; }
             if (path == "/kapat" && c.Request.Method == "POST" && Web.SameOrigin(c)) { await Web.TextAsync(c, 200, ""); quit.CancelAfter(300); return; }
             if (!await Web.FileAsync(c, path == "/" ? "/program.html" : path)) await Web.TextAsync(c, 404, "Yok");
         });
@@ -71,14 +71,18 @@ public static partial class AgentProgram
     /// <summary>Durum penceresi kapatılırsa ölçüme katılmayı da bırak; arkada görünmez bir program kalmasın.</summary>
     private static async Task UntilWindowClosedAsync(CancellationTokenSource quit)
     {
-        while (_seen == 0) await Task.Delay(1000);
-        for (var missed = 0; missed < 20;) // arka plandaki pencereler seyrek sorar
+        try
         {
-            var before = _seen;
-            await Task.Delay(6000);
-            missed = _seen == before ? missed + 1 : 0;
+            while (Volatile.Read(ref _seen) == 0) await Task.Delay(1000, quit.Token);
+            for (var missed = 0; missed < 20;) // arka plandaki pencereler seyrek sorar
+            {
+                var before = Volatile.Read(ref _seen);
+                await Task.Delay(6000, quit.Token);
+                missed = Volatile.Read(ref _seen) == before ? missed + 1 : 0;
+            }
+            await quit.CancelAsync();
         }
-        await quit.CancelAsync();
+        catch (OperationCanceledException) { }
     }
 
     private static async Task<bool> StayAsync(Uri hub, LocalNetwork net, int httpPort, int tcpPort, OrderRunner runner, CancellationToken ct)
@@ -106,7 +110,12 @@ public static partial class AgentProgram
             if (m.Refused is { } why) { _status = _status with { Connected = false, Error = why }; return false; }
             if (m.Welcome is { } w) _status = _status with { Connected = true, Name = w.Name, Hub = w.HubName, Error = null };
             if (m.Order is not { } o) continue;
-            if (o.Job == Job.Cancel) { if (jobs.TryGetValue(o.No, out var running)) await running.CancelAsync(); continue; }
+            if (o.Job == Job.Cancel)
+            {
+                if (jobs.TryGetValue(o.No, out var running))
+                    try { await running.CancelAsync(); } catch (ObjectDisposedException) { }
+                continue;
+            }
             if (o.Seconds is < 0 or > 15 || jobs.Count >= 4) continue; // bir ölçüm uzun sürmez; tuhaf isteği yapma
             var cts = jobs[o.No] = CancellationTokenSource.CreateLinkedTokenSource(ct);
             _ = Task.Run(async () =>
@@ -125,7 +134,8 @@ public static partial class AgentProgram
                 finally { _status = _status with { LiveMbps = null }; jobs.TryRemove(o.No, out _); cts.Dispose(); }
             }, CancellationToken.None);
         }
-        foreach (var j in jobs.Values) await j.CancelAsync();
+        foreach (var j in jobs.Values)
+            try { await j.CancelAsync(); } catch (ObjectDisposedException) { }
         _status = _status with { Connected = false, Error = "Uygulama kapandı. Yeniden açılırsa kendiliğinden bağlanır." };
         return true;
     }

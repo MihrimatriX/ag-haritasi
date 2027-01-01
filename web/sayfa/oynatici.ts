@@ -44,7 +44,7 @@ export class Oynatici {
       case 'bagla': this.durum({
         links: this.g.durum.links.map(l => l.deviceId !== id ? l
           : k.to === undefined ? this.kayit.durum.links.find(x => x.deviceId === id)!
-          : { ...l, parentId: k.to as string, parentCertainty: 'Manual', medium: k.medium as typeof l.medium, band: k.band as string | undefined, mediumCertainty: 'Manual', port: undefined, linkRateDown: undefined, linkRateUp: undefined, reasons: ['Elle seçildi'] }),
+          : { ...l, parentId: k.to as string, parentCertainty: 'Manual', medium: k.medium as typeof l.medium, band: k.band as string | undefined, mediumCertainty: 'Manual', port: undefined, linkRateDown: undefined, linkRateUp: undefined, signalDbm: undefined, ssid: undefined, reasons: ['Elle seçildi'] }),
       }); break
       case 'ayar': this.durum({ settings: k.settings as Durum['settings'] }); break
       default: this.soyle(k.do, 'Bu sayfa bir örnek. Bu düğme, programı kendi evinde açınca çalışır.')
@@ -65,7 +65,7 @@ export class Oynatici {
     const adim = (i: number) => {
       const c = ornekler[i]
       if (c) {
-        this.yaz({ canli: c, durum: { ...this.g.durum, testsLeft: this.sira.length, test: { fromId: o.fromId, toId: o.toId, method: o.method, forward: c.forward } } })
+        this.yaz({ canli: c, durum: { ...this.g.durum, testsLeft: this.sira.length + 1, test: { fromId: o.fromId, toId: o.toId, method: o.method, forward: c.forward } } })
         this.zaman = setTimeout(adim, this.kayit.aralik / this.hiz, i + 1)
         return
       }

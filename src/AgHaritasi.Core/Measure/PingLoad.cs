@@ -30,7 +30,7 @@ public static class PingLoad
             var t = Stopwatch.GetTimestamp();
             try
             {
-                var r = await ping.SendPingAsync(ip, 1000, buffer).ConfigureAwait(false);
+                var r = await ping.SendPingAsync(ip, TimeSpan.FromMilliseconds(1000), buffer, null, ct).ConfigureAwait(false);
                 if (r.Status == IPStatus.Success)
                 {
                     times.Add(Stopwatch.GetElapsedTime(t).TotalMilliseconds);
@@ -65,10 +65,12 @@ public static class PingLoad
     private static async Task<bool> RespondsAsync(IPAddress ip, int size, CancellationToken ct)
     {
         var ok = 0;
+        var payload = Payload(size);
+        using var ping = new Ping();
         for (var i = 0; i < 4 && ok < 2; i++)
         {
             ct.ThrowIfCancellationRequested();
-            if (await OneAsync(new Ping(), ip, Payload(size), 700).ConfigureAwait(false) is not null) ok++;
+            if (await OneAsync(ping, ip, payload, 700, ct).ConfigureAwait(false) is not null) ok++;
         }
         return ok >= 2;
     }
@@ -95,8 +97,9 @@ public static class PingLoad
     {
         var payload = Payload(size);
         long bytes = 0;
-        int sent = 0, lost = 0;
+        int sent = 0, lost = 0, received = 0;
         double sumMs = 0;
+        var sumLock = new Lock();
         var start = Stopwatch.GetTimestamp();
         var until = TimeSpan.FromMilliseconds(ms);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -106,34 +109,41 @@ public static class PingLoad
             while (Stopwatch.GetElapsedTime(start) < until && !stop.IsCancellationRequested)
             {
                 Interlocked.Increment(ref sent);
-                var t = await OneAsync(ping, ip, payload, 1000).ConfigureAwait(false);
-                if (t is null) { if (Stopwatch.GetElapsedTime(start) < until + TimeSpan.FromSeconds(1)) Interlocked.Increment(ref lost); continue; }
+                var t = await OneAsync(ping, ip, payload, 1000, stop.Token).ConfigureAwait(false);
+                if (t is null) { if (!stop.IsCancellationRequested && Stopwatch.GetElapsedTime(start) < until + TimeSpan.FromSeconds(1)) Interlocked.Increment(ref lost); continue; }
                 if (Stopwatch.GetElapsedTime(start) > until) continue; // süre bitince dönenler sayılmaz
                 Interlocked.Add(ref bytes, size + 8);
-                lock (stop) sumMs += t.Value;
+                lock (sumLock) { sumMs += t.Value; received++; }
             }
-        }, ct)).ToArray();
-        while (Stopwatch.GetElapsedTime(start) < until)
+        }, CancellationToken.None)).ToArray();
+        try
         {
-            await Task.Delay(100, ct).ConfigureAwait(false);
-            live?.Invoke(Interlocked.Read(ref bytes) * 8 / Stopwatch.GetElapsedTime(start).TotalSeconds / 1e6);
+            while (Stopwatch.GetElapsedTime(start) < until)
+            {
+                await Task.Delay(100, ct).ConfigureAwait(false);
+                var elapsed = Math.Max(0.05, Stopwatch.GetElapsedTime(start).TotalSeconds);
+                live?.Invoke(Interlocked.Read(ref bytes) * 8 / elapsed / 1e6);
+            }
+        }
+        finally
+        {
+            await stop.CancelAsync().ConfigureAwait(false);
+            await Task.WhenAll(workers).ConfigureAwait(false);
         }
         var seconds = until.TotalSeconds;
-        await Task.WhenAll(workers).ConfigureAwait(false);
-        var ok = Math.Max(1, sent - lost);
-        return (bytes * 8 / seconds / 1e6, sent == 0 ? 100 : 100.0 * lost / sent, sumMs / ok);
+        return (bytes * 8 / seconds / 1e6, sent == 0 ? 100 : 100.0 * lost / sent, received == 0 ? 0 : sumMs / received);
     }
 
-    private static async Task<double?> OneAsync(Ping ping, IPAddress ip, byte[] payload, int timeout)
+    private static async Task<double?> OneAsync(Ping ping, IPAddress ip, byte[] payload, int timeout, CancellationToken ct)
     {
         var t = Stopwatch.GetTimestamp();
         try
         {
-            var r = await ping.SendPingAsync(ip, timeout, payload).ConfigureAwait(false);
+            var r = await ping.SendPingAsync(ip, TimeSpan.FromMilliseconds(timeout), payload, null, ct).ConfigureAwait(false);
             // Bazı cihazlar büyük ping'i kısaltıp döndürür; o zaman veri gerçekten taşınmamıştır.
             return r.Status == IPStatus.Success && r.Buffer.Length == payload.Length ? Stopwatch.GetElapsedTime(t).TotalMilliseconds : null;
         }
-        catch (Exception e) when (e is PingException or SocketException) { return null; }
+        catch (Exception e) when (e is PingException or SocketException || (e is OperationCanceledException && ct.IsCancellationRequested)) { return null; }
     }
 
     private static readonly Dictionary<int, byte[]> Payloads = [];

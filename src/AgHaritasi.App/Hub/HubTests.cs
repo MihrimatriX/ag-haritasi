@@ -17,7 +17,7 @@ public sealed partial class HubCore
     private sealed record Pair(string A, string B);
 
     private readonly LinkedList<Pair> _plan = new();
-    private readonly SemaphoreSlim _work = new(0);
+    private readonly SemaphoreSlim _work = new(0, 1);
     /// <summary>Bu oturumda ölçülen çiftler ve en son hangi yöntemle ölçüldükleri.</summary>
     private readonly Dictionary<Pair, MeasureMethod> _measured = [];
     private CancellationTokenSource? _testCts;
@@ -25,6 +25,8 @@ public sealed partial class HubCore
     private volatile bool _testing;
     private int _done, _orderNo;
     private DateTimeOffset? _nextRepeat;
+
+    private void SignalWork() { try { _work.Release(); } catch (SemaphoreFullException) { } }
 
     /// <summary>Kendiliğinden ölçülecek çiftler: önce modeme olan yollar, sonra cihazların kendi arası.</summary>
     private List<Pair> AllPairs()
@@ -53,13 +55,22 @@ public sealed partial class HubCore
     /// <summary>Çift artık daha doğru bir yöntemle ölçülebiliyor mu? Ping ölçümü sürerken telefon katılmış olabilir.</summary>
     private bool Better(Pair p, MeasureMethod had) => Route(p.A, p.B) is { } now && now.Method < had;
 
+    private static bool Same(Pair p, string a, string b) => (p.A == a && p.B == b) || (p.A == b && p.B == a);
+
     private void Plan(Func<Pair, bool> want)
     {
         lock (_lock)
         {
             if (_plan.Count == 0 && !_testing) _done = 0;
+            var added = false;
             foreach (var p in AllPairs().Where(want))
-                if (!_plan.Contains(p) && !(_current is { } c && (new Pair(c.FromId, c.ToId) == p || new Pair(c.ToId, c.FromId) == p) && !Better(p, c.Method))) { _plan.AddLast(p); _work.Release(); }
+            {
+                if (_plan.Any(x => Same(x, p.A, p.B))) continue;
+                if (_current is { } c && Same(p, c.FromId, c.ToId) && !Better(p, c.Method)) continue;
+                _plan.AddLast(p);
+                added = true;
+            }
+            if (added) SignalWork();
             ScheduleRepeat();
         }
         Changed();
@@ -70,10 +81,12 @@ public sealed partial class HubCore
         lock (_lock)
         {
             if (Route(a, b) is null) return new("olc", false, "Bu iki cihaz arasında ölçüm için en az birinde program ya da katılma sayfası açık olmalı.");
+            if (_current is { } c && ((c.FromId == a && c.ToId == b) || (c.FromId == b && c.ToId == a))) return null;
             _plan.Remove(new Pair(a, b));
+            _plan.Remove(new Pair(b, a));
             if (_plan.Count == 0 && !_testing) _done = 0;
             _plan.AddFirst(new Pair(a, b));
-            _work.Release();
+            SignalWork();
         }
         Changed();
         return null;
@@ -96,49 +109,52 @@ public sealed partial class HubCore
             while (true)
             {
                 await _work.WaitAsync(_stop.Token);
-                Pair pair;
-                (Peer From, Peer? To, Device Target, MeasureMethod Method)? route;
-                lock (_lock)
+                while (true)
                 {
-                    if (_plan.First is not { } first) continue;
-                    pair = first.Value;
-                    _plan.RemoveFirst();
-                    route = Route(pair.A, pair.B);
-                    if (route is null) continue;
-                    _testCts = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-                    _testing = true;
-                }
-                try
-                {
-                    var (from, to, target, method) = route.Value;
-                    var m = await MeasureAsync(from, to, target, method, _testCts.Token);
+                    Pair pair;
+                    (Peer From, Peer? To, Device Target, MeasureMethod Method)? route;
                     lock (_lock)
                     {
-                        _measured[pair] = route.Value.Method;
-                        _done++;
-                        _file.Measurements.Add(m);
-                        // Her çiftin son ölçümleri kalır; dosya büyümez.
-                        foreach (var extra in _file.Measurements.Where(x => SamePair(x, m)).SkipLast(KeepPerPair).ToList()) _file.Measurements.Remove(extra);
+                        if (_plan.First is not { } first) break;
+                        pair = first.Value;
+                        _plan.RemoveFirst();
+                        route = Route(pair.A, pair.B);
+                        if (route is null) continue;
+                        _testCts = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                        _testing = true;
                     }
-                    Save();
-                }
-                catch (OperationCanceledException) when (!_stop.IsCancellationRequested) { }
-                catch (Exception e) when (e is not OperationCanceledException)
-                {
-                    Store.Note("ölçüm", e);
-                    lock (_lock)
+                    try
                     {
-                        _measured[pair] = route.Value.Method;
-                        _done++;
-                        _file.Measurements.Add(new Measurement { Id = Guid.NewGuid().ToString("N")[..12], FromId = pair.A, ToId = pair.B, Method = route.Value.Method, At = DateTimeOffset.Now, Error = "Ölçüm tamamlanamadı" });
+                        var (from, to, target, method) = route.Value;
+                        var m = await MeasureAsync(from, to, target, method, _testCts.Token);
+                        lock (_lock)
+                        {
+                            _measured[pair] = route.Value.Method;
+                            _done++;
+                            _file.Measurements.Add(m);
+                            // Her çiftin son ölçümleri kalır; dosya büyümez.
+                            foreach (var extra in _file.Measurements.Where(x => SamePair(x, m)).SkipLast(KeepPerPair).ToList()) _file.Measurements.Remove(extra);
+                        }
+                        Save();
                     }
+                    catch (OperationCanceledException) when (!_stop.IsCancellationRequested) { }
+                    catch (Exception e) when (e is not OperationCanceledException)
+                    {
+                        Store.Note("ölçüm", e);
+                        lock (_lock)
+                        {
+                            _measured[pair] = route.Value.Method;
+                            _done++;
+                            _file.Measurements.Add(new Measurement { Id = Guid.NewGuid().ToString("N")[..12], FromId = pair.A, ToId = pair.B, Method = route.Value.Method, At = DateTimeOffset.Now, Error = "Ölçüm tamamlanamadı" });
+                        }
+                    }
+                    finally
+                    {
+                        lock (_lock) { _current = null; _testing = false; _testCts.Dispose(); _testCts = null; }
+                        Changed();
+                    }
+                    await Task.Delay(250, _stop.Token);
                 }
-                finally
-                {
-                    lock (_lock) { _current = null; _testing = false; _testCts.Dispose(); _testCts = null; }
-                    Changed();
-                }
-                await Task.Delay(250, _stop.Token);
             }
         }
         catch (OperationCanceledException) { }

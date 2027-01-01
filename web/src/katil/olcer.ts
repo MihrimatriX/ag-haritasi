@@ -1,7 +1,7 @@
 /** Alınan baytları 100 ms'lik dilimlere yazar; ısınma süresini atar. Merkezdeki FlowMeter ile aynı hesap. */
 export class Olcer {
   private dilim: number[] = []
-  private bas = 0
+  private bas: number | null = null
   private sonCanli = 0
 
   private isinma: number
@@ -17,9 +17,10 @@ export class Olcer {
   }
 
   ekle(bayt: number) {
+    if (bayt <= 0) return
     const t = this.simdi()
-    if (!this.bas) this.bas = t
-    const i = Math.floor((t - this.bas) / 100)
+    if (this.bas === null) this.bas = t
+    const i = Math.max(0, Math.floor((t - this.bas) / 100))
     this.dilim[i] = (this.dilim[i] || 0) + bayt
     if (this.canli && i > this.sonCanli + 1) {
       this.sonCanli = i
@@ -29,11 +30,11 @@ export class Olcer {
   }
 
   get bitti() {
-    return this.bas > 0 && this.simdi() - this.bas >= (this.isinma + this.sure) * 1000
+    return this.bas !== null && this.simdi() - this.bas >= (this.isinma + this.sure) * 1000
   }
 
   sonuc(): number | null {
-    if (!this.bas) return null
+    if (this.bas === null) return null
     const a = Math.round(this.isinma * 10)
     let b = a + Math.round(this.sure * 10)
     while (b > a + 5 && !this.dilim[b - 1]) b--

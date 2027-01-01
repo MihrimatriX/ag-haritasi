@@ -21,6 +21,8 @@ const veri = gurultu(PARCA)
 /** Süren bir iş: iptal edilebilir. */
 export interface Calisan { bitis: Promise<Sonuc>; iptal(): void; isaret?(s: Isaret): void }
 
+const boy = (d: unknown) => d instanceof ArrayBuffer ? d.byteLength : typeof Blob !== 'undefined' && d instanceof Blob ? d.size : 0
+
 export function wsIsi(is: Is, canli: (mbps: number) => void): Calisan {
   const sure = is.seconds || 3
   const yollar: WebSocket[] = []
@@ -51,7 +53,7 @@ export function wsIsi(is: Is, canli: (mbps: number) => void): Calisan {
         if (is.send) yolla(w)
       }
       w.onmessage = e => {
-        olcer.ekle((e.data as ArrayBuffer).byteLength)
+        olcer.ekle(boy(e.data))
         if (olcer.bitti) son(sonucla())
       }
       w.onclose = () => { if (++kapali === YOL) son(is.send && acik ? { no: is.no } : sonucla()) }
@@ -61,8 +63,9 @@ export function wsIsi(is: Is, canli: (mbps: number) => void): Calisan {
       const don = () => {
         if (bitti || w.readyState !== 1) return
         if (performance.now() - bas > (ISINMA + sure + 0.4) * 1000) { w.close(); return }
-        for (let n = tampon.bosluk(w.bufferedAmount); n > 0; n -= PARCA) w.send(veri)
-        setTimeout(don, 0)
+        const n = tampon.bosluk(w.bufferedAmount)
+        for (let k = n; k > 0; k -= PARCA) w.send(veri)
+        setTimeout(don, n > 0 ? 0 : 4)
       }
       don()
     }
@@ -96,7 +99,7 @@ export function rtcIsi(is: Is, canli: (mbps: number) => void, isaretle: (s: Isar
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') son({ no: is.no, error: 'İki cihaz birbirine doğrudan ulaşamadı' }) }
     const kur = (k: RTCDataChannel) => {
       k.binaryType = 'arraybuffer'
-      k.onmessage = e => { olcer.ekle((e.data as ArrayBuffer).byteLength); if (olcer.bitti) { son(sonucla()); k.close() } }
+      k.onmessage = e => { olcer.ekle(boy(e.data)); if (olcer.bitti) { son(sonucla()); k.close() } }
       k.onclose = () => son(sonucla())
       const ac = () => {
         acildi = true
@@ -106,8 +109,9 @@ export function rtcIsi(is: Is, canli: (mbps: number) => void, isaretle: (s: Isar
         const don = () => {
           if (bitti || k.readyState !== 'open') return
           if (performance.now() - bas > (ISINMA + sure + 0.4) * 1000) { setTimeout(() => son(sonucla()), 500); return }
-          try { for (let n = Math.min(tampon.bosluk(k.bufferedAmount), 1024 * 1024); n > 0; n -= PARCA) k.send(veri) } catch { /* tampon dolu, sonraki turda */ }
-          setTimeout(don, 0)
+          const n = Math.min(tampon.bosluk(k.bufferedAmount), 1024 * 1024)
+          try { for (let j = n; j > 0; j -= PARCA) k.send(veri) } catch { /* tampon dolu, sonraki turda */ }
+          setTimeout(don, n > 0 ? 0 : 6)
         }
         don()
       }

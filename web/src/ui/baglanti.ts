@@ -19,10 +19,12 @@ export function useBaglanti(): Baglanti {
   useEffect(() => {
     let bitti = false, no = 0, bekle = 0, sayac: ReturnType<typeof setTimeout>
     const baglan = () => {
-      const s = soket.current = new WebSocket(`ws://${location.host}/ui`)
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
+      const s = soket.current = new WebSocket(`${proto}//${location.host}/ui`)
       s.onopen = () => { bekle = 0; setKopuk(false) }
       s.onmessage = e => {
-        const m = JSON.parse(e.data as string) as { state?: Durum; live?: Canli; reply?: Yanit }
+        let m: { state?: Durum; live?: Canli; reply?: Yanit }
+        try { m = JSON.parse(e.data as string) as { state?: Durum; live?: Canli; reply?: Yanit } } catch { return }
         if (m.state) { setDurum(m.state); if (!m.state.test) setCanli(null) }
         if (m.live) setCanli(m.live)
         if (m.reply) setYanit({ ...m.reply, no: ++no })

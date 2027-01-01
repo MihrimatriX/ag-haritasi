@@ -63,7 +63,7 @@ public static class Scanner
         IReadOnlyDictionary<IPAddress, PingStats> pings, IReadOnlyDictionary<IPAddress, Hints> hints)
     {
         var now = DateTimeOffset.Now;
-        var shared = found.GroupBy(f => f.Mac).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+        var shared = found.Select(f => f.Mac).Concat(net.Mac is not null ? [net.Mac] : []).GroupBy(m => m).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         var list = new List<Device>
         {
             new()

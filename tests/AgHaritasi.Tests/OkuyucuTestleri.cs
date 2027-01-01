@@ -235,5 +235,25 @@ public class OkuyucuTestleri
         Assert.Equal(254, net.Hosts().Count);
         Assert.Equal(254, (net with { PrefixLength = 16 }).Hosts().Count); // büyük ağda yalnızca kendi 256 adresi
         Assert.False(net.Contains(IPAddress.Parse("192.168.2.5")));
+        Assert.Equal(0u, Ipv4.Mask(0));
+        Assert.Equal(0u, Ipv4.Mask(-5));
+        Assert.Equal(uint.MaxValue, Ipv4.Mask(32));
+        Assert.Equal(uint.MaxValue, Ipv4.Mask(40));
+    }
+
+    [Fact]
+    public void Yapistirilan_listede_cihaz_adindaki_5g_ve_gecersiz_mac_yaniltmaz()
+    {
+        var t = PastedTable.Parse("""
+            Galaxy-A54-5G	192.168.1.35	AA:BB:CC:DD:EE:11	2.4 GHz	-65 dBm
+            Galaxy-S24-5G	192.168.1.36	AA:BB:CC:DD:EE:22	LAN 1	1000 Mbps
+            Pixel-8	192.168.1.37	AA:BB:CC:DD:EE:33	Wi-Fi 6G	-54 dBm
+            Yayin	192.168.1.255	ff:ff:ff:ff:ff:ff	LAN 2
+            Bos	192.168.1.99	00-00-00-00-00-00	5 GHz
+            """);
+        Assert.Equal(3, t.Rows.Count);
+        Assert.Equal((Medium.Wifi, "2.4"), (t.Rows[0].Medium, t.Rows[0].Band));
+        Assert.Equal((Medium.Wired, "LAN 1", 1000d), (t.Rows[1].Medium, t.Rows[1].Port, t.Rows[1].RateDown));
+        Assert.Equal((Medium.Wifi, "6", -54), (t.Rows[2].Medium, t.Rows[2].Band, t.Rows[2].SignalDbm));
     }
 }

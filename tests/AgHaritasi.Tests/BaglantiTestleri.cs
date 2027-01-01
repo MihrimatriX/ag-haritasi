@@ -90,4 +90,53 @@ public class BaglantiTestleri
         Assert.Contains("modeme bağlı sayıldı", string.Join(' ', Of(Kur([D("x")]), "x").Reasons));
         Assert.Contains("okunamadı", string.Join(' ', Of(Kur([D("x"), D("ap", DeviceKind.AccessPoint, TekrarMac)]), "x").Reasons));
     }
+
+    [Fact]
+    public void Elle_degistirilen_baglanti_eski_port_hiz_ve_sinyali_temizler()
+    {
+        var tv = D("tv", DeviceKind.Tv, "8C:79:F5:10:AA:21");
+        var tablo = new RouterTable("Modem", [new ClientRow { Mac = tv.Mac, Medium = Medium.Wired, Port = "LAN 3", RateDown = 100, RateUp = 100 }]);
+        var wifi = Of(Kur([tv], tablo: tablo, elle: new() { ["tv"] = new("modem", Medium.Wifi, "5") }), "tv");
+        Assert.Equal((Medium.Wifi, "5", Certainty.Manual), (wifi.Medium, wifi.Band, wifi.MediumCertainty));
+        Assert.Null(wifi.Port);
+        Assert.Null(wifi.LinkRateDown);
+        Assert.Null(wifi.LinkRateUp);
+
+        var tabloWifi = new RouterTable("Modem", [new ClientRow { Mac = tv.Mac, Medium = Medium.Wifi, Band = "5", SignalDbm = -58, Ssid = "Ev", RateDown = 866 }]);
+        var bantsiz = Of(Kur([tv], tablo: tabloWifi, elle: new() { ["tv"] = new("modem", Medium.Wifi, null) }), "tv");
+        Assert.Equal(Medium.Wifi, bantsiz.Medium);
+        Assert.Null(bantsiz.Band);
+        Assert.Null(bantsiz.SignalDbm);
+        Assert.Null(bantsiz.Ssid);
+        Assert.Null(bantsiz.LinkRateDown);
+    }
+
+    [Fact]
+    public void Hub_eslesme_sayisi_cevrimici_cihazlari_ve_ip_yedegini_sayar()
+    {
+        var arka = D("tekrar/192.168.1.41", DeviceKind.Camera, TekrarMac) with { Ip = "192.168.1.41" };
+        var kapali = D("kapali", DeviceKind.Phone, "AA:BB:CC:DD:EE:01") with { Online = false, Ip = "192.168.1.90" };
+        var tablo = new RouterTable("Modem", [
+            new ClientRow { Mac = ModemMac, Ip = Modem.Ip, Medium = Medium.Wired },
+            new ClientRow { Mac = "C0:56:E3:11:22:33", Ip = "192.168.1.41", Medium = Medium.Wifi, Band = "2.4" },
+            new ClientRow { Mac = kapali.Mac, Ip = kapali.Ip, Medium = Medium.Wifi },
+            new ClientRow { Mac = Pc.Mac, Ip = Pc.Ip, Medium = Medium.Wired, Port = "LAN 1" },
+        ]);
+        Assert.Equal(2, AgHaritasi.App.Hub.HubCore.MatchedLocked(tablo, [Modem, Pc, arka, kapali]));
+    }
+
+    [Fact]
+    public void Yerel_kartla_ayni_mac_adresini_paylasan_komsu_kimlik_cakismasi_yapmaz()
+    {
+        var net = new AgHaritasi.Core.Net.LocalNetwork("eth0", "eth0", System.Net.IPAddress.Parse("192.168.1.10"), 24, System.Net.IPAddress.Parse("192.168.1.1"), "04:42:1A:7C:22:10", false, 1000, 1);
+        var found = new[]
+        {
+            new AgHaritasi.Core.Net.Neighbor(System.Net.IPAddress.Parse("192.168.1.1"), ModemMac, true),
+            new AgHaritasi.Core.Net.Neighbor(System.Net.IPAddress.Parse("192.168.1.25"), "04:42:1A:7C:22:10", true),
+        };
+        var devices = Scanner.Build(net, new AdapterInfo(), found, new Dictionary<System.Net.IPAddress, PingStats>(), new Dictionary<System.Net.IPAddress, AgHaritasi.Core.Net.Hints>());
+        Assert.Equal(devices.Count, devices.Select(x => x.Id).Distinct().Count());
+        Assert.Contains(devices, d => d.IsSelf && d.Id == "04:42:1A:7C:22:10");
+        Assert.Contains(devices, d => !d.IsSelf && d.Id == "04:42:1A:7C:22:10/192.168.1.25");
+    }
 }
