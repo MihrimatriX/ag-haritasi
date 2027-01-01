@@ -83,8 +83,7 @@ function modemeYol(d: Durum, id: string): string[] | null {
   return null
 }
 
-/**
- * Cihaz ile modem arası. Modem ölçüme katılamadığı için, modemin içinden geçen ölçümlerden çıkar:
+/** Cihaz ile modem arası. Modem ölçüme katılamadığı için, modemin içinden geçen ölçümlerden çıkar:
  * modeme doğrudan bağlı cihazda bu kendi hattının hızıdır, tekrarlayıcı arkasındakinde ise en azından ölçülen kadardır.
  */
 function modemHizi(d: Durum, id: string): Hiz | null {
@@ -92,8 +91,13 @@ function modemHizi(d: Durum, id: string): Hiz | null {
   if (!yol) return null
   if (yol.length === 1) {
     const h = d.speeds.find(x => x.deviceId === id)
-    const by = h?.downBy ?? h?.upBy
-    return h ? { inen: h.down, cikan: h.up, inenKesin: h.downExact, cikanKesin: h.upExact, olcum: d.measurements.find(o => o.id === by) } : null
+    if (h) {
+      const by = h.downBy ?? h.upBy
+      return { inen: h.down, cikan: h.up, inenKesin: h.downExact, cikanKesin: h.upExact, olcum: d.measurements.find(o => o.id === by) }
+    }
+    const ben = d.devices.find(c => c.isSelf)?.id
+    const hata = ben ? olcumBul(d, id, ben) : undefined
+    return hata?.error ? { inenKesin: false, cikanKesin: false, olcum: hata } : null
   }
   let en: Hiz | null = null
   for (const o of d.measurements) {
@@ -102,9 +106,20 @@ function modemHizi(d: Durum, id: string): Hiz | null {
     const y = modemeYol(d, oteki)
     if (!y || y.some(x => yol.includes(x))) continue
     const [inen, cikan] = o.toId === id ? [o.forwardMbps, o.backwardMbps] : [o.backwardMbps, o.forwardMbps]
-    if ((inen ?? 0) > (en?.inen ?? 0)) en = { inen, cikan, inenKesin: false, cikanKesin: false, olcum: o }
+    if (Math.max(inen ?? 0, cikan ?? 0) > Math.max(en?.inen ?? 0, en?.cikan ?? 0)) en = { inen, cikan, inenKesin: false, cikanKesin: false, olcum: o }
   }
-  return en
+  if (en) return en
+  const ben = d.devices.find(c => c.isSelf)?.id
+  const hata = ben ? olcumBul(d, id, ben) : undefined
+  return hata?.error ? { inenKesin: false, cikanKesin: false, olcum: hata } : null
+}
+
+/** Sinyal gücünü 1–4 arası çubuk kademesine çevirir. */
+export function sinyalSeviye(dbm: number): 1 | 2 | 3 | 4 {
+  if (dbm >= -55) return 4
+  if (dbm >= -65) return 3
+  if (dbm >= -75) return 2
+  return 1
 }
 
 /** bakis boşsa ya da modemse cihazın modemle arası, değilse o cihazla arası. İnen: cihaza doğru. */

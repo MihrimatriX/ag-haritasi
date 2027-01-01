@@ -211,29 +211,44 @@ public sealed partial class HubCore : IAsyncDisposable
 
     private async Task AutoReadRouterAsync()
     {
-        var gateway = _devices.FirstOrDefault(d => d.IsGateway);
-        if (gateway is null || RouterReaders.For(gateway, _hints.GetValueOrDefault(gateway.Id)) is not { } reader) return;
-        var ip = IPAddress.Parse(gateway.Ip);
-        var login = reader.Need == LoginNeed.None ? new RouterLogin(ip, "", "") : _login is not null && _login.Host.Equals(ip) ? _login
-            : _file.RouterUser is { } u && Store.Unprotect(_file.RouterSecret) is { } p ? new RouterLogin(ip, u, p) : null;
-        if (login is not null) await ReadRouterAsync(reader, login, quiet: true);
+        Device? gateway;
+        IRouterReader? reader;
+        RouterLogin? login;
+        lock (_lock)
+        {
+            gateway = _devices.FirstOrDefault(d => d.IsGateway);
+            if (gateway is null || RouterReaders.For(gateway, _hints.GetValueOrDefault(gateway.Id)) is not { } r) return;
+            reader = r;
+            var ip = IPAddress.Parse(gateway.Ip);
+            login = reader.Need == LoginNeed.None ? new RouterLogin(ip, "", "") : _login is not null && _login.Host.Equals(ip) ? _login
+                : _file.RouterUser is { } u && Store.Unprotect(_file.RouterSecret) is { } p ? new RouterLogin(ip, u, p) : null;
+        }
+        if (login is not null) await ReadRouterAsync(reader, login);
     }
 
-    private async Task<UiReply> ReadRouterAsync(IRouterReader reader, RouterLogin login, bool quiet)
+    private async Task<UiReply> ReadRouterAsync(IRouterReader reader, RouterLogin login)
     {
-        _readerBusy = true;
+        lock (_lock)
+        {
+            if (_readerBusy) return new("modemOku", false, "Modem zaten okunuyor.");
+            _readerBusy = true;
+        }
         Changed();
         try
         {
             var table = await reader.ReadAsync(login, _stop.Token);
             UseTable(table);
-            _login = login;
+            lock (_lock) _login = login;
             var n = Matched(table);
             return new("modemOku", true, n == 0 ? "Modem okundu ama listedeki cihazlar taramadakilerle eşleşmedi." : $"{n} cihazın bağlantısı modemden okundu.");
         }
         catch (RouterReadException e) { return new("modemOku", false, e.Message); }
         catch (OperationCanceledException) { return new("modemOku", false, "Durduruldu."); }
-        finally { _readerBusy = false; if (!quiet) Changed(); }
+        finally
+        {
+            lock (_lock) _readerBusy = false;
+            Changed();
+        }
     }
 
     private void UseTable(RouterTable table)
@@ -243,7 +258,22 @@ public sealed partial class HubCore : IAsyncDisposable
         Changed();
     }
 
-    private int Matched(RouterTable t) => t.Rows.Count(r => (r.Medium != Medium.Unknown || r.ParentMac is not null) && _devices.Any(d => (r.Mac is not null && d.Mac == MacAddress.Normalize(r.Mac)) || (r.Mac is null && d.Ip == r.Ip)));
+    private int Matched(RouterTable t)
+    {
+        lock (_lock) return MatchedLocked(t, _devices);
+    }
+
+    internal static int MatchedLocked(RouterTable t, IReadOnlyList<Device> devices)
+    {
+        var online = devices.Where(d => d.Online && !d.IsGateway).ToList();
+        var ids = new HashSet<string>();
+        foreach (var r in t.Rows)
+        {
+            if (r.Medium == Medium.Unknown && r.ParentMac is null) continue;
+            if (TopologyBuilder.MatchRow(r, online) is { } dev) ids.Add(dev.Id);
+        }
+        return ids.Count;
+    }
 
     // ---- Arayüzden gelen işler ----
 
@@ -287,10 +317,11 @@ public sealed partial class HubCore : IAsyncDisposable
                 return null;
             case "modemOku":
             {
-                var gateway = _devices.FirstOrDefault(d => d.IsGateway);
+                Device? gateway;
+                lock (_lock) gateway = _devices.FirstOrDefault(d => d.IsGateway);
                 if (gateway is null || RouterReaders.Find(c.Id ?? "") is not { } reader) return new(c.Do, false, "Modem bulunamadı.");
                 var login = new RouterLogin(IPAddress.Parse(gateway.Ip), c.User?.Trim() ?? "", c.Password ?? "");
-                var reply = await ReadRouterAsync(reader, login, quiet: false);
+                var reply = await ReadRouterAsync(reader, login);
                 if (reply.Ok && reader.Need != LoginNeed.None)
                 {
                     lock (_lock) _file = c.Remember ? _file with { RouterUser = login.User, RouterSecret = Store.Protect(login.Password) } : _file with { RouterUser = null, RouterSecret = null };
@@ -386,12 +417,12 @@ public sealed partial class HubCore : IAsyncDisposable
                 Scan = _scan, ScannedAt = _scannedAt, Devices = _devices, Links = topology.Links, Extras = topology.Extras,
                 Speeds = ProvenSpeed.Compute(topology.Links, latest), Measurements = [.. latest.Select(m => Echo.OneWay(topology.Links, m))],
                 Peers = [.. _peers.Select(p => new PeerView(p.DeviceId, p.Hello.Kind, p.Hello.Name ?? "", p.Hello.Rtc))],
-                Test = _current, TestsLeft = _plan.Count, TestsDone = _done, NextRepeat = _nextRepeat, Settings = _settings,
+                Test = _current, TestsLeft = _plan.Count + (_current is not null ? 1 : 0), TestsDone = _done, NextRepeat = _nextRepeat, Settings = _settings,
                 Router = new RouterView
                 {
                     ReaderId = reader?.Id, ReaderName = reader?.Name, Need = reader?.Need ?? LoginNeed.None, Hint = reader?.Hint, Remembered = _file.RouterSecret is not null,
                     User = _file.RouterUser, CanRemember = Store.CanProtect, Busy = _readerBusy, Source = _file.Tables.LastOrDefault()?.Source, ReadAt = _file.TableAt,
-                    Matched = _file.Tables.Sum(Matched), Address = gateway?.Ip,
+                    Matched = _file.Tables.Sum(t => MatchedLocked(t, _devices)), Address = gateway?.Ip,
                 },
                 JoinUrl = _net is null ? null : $"http://{_net.Address}:{_httpPort}", HasAgentDownload = AgentFile is not null, IsWindows = OperatingSystem.IsWindows(), FirewallOpened = _firewall,
             };

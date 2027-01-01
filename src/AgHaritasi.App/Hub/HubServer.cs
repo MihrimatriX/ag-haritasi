@@ -66,7 +66,7 @@ public static class HubServer
         var path = c.Request.Path.Value ?? "/";
         if (path == "/hiz") { await hub.Runner.HandleSpeedAsync(c); return; }
         if (Web.IsLocal(c)) await LocalAsync(c, hub, path, "ag" + port, key);
-        else if (Web.HostIsAddress(c) && hub.OnMyNetwork(Web.Remote(c))) await HomeAsync(c, hub, path);
+        else if (Web.HostIsAddress(c) && hub.OnMyNetwork(Web.Remote(c))) await HomeAsync(c, hub, port, path);
         else await Web.TextAsync(c, 403, "Bu adres yalnızca ev ağından açılır.");
     }
 
@@ -95,12 +95,12 @@ public static class HubServer
         if (!await Web.FileAsync(c, path == "/" ? "/index.html" : path)) await Web.TextAsync(c, 404, "Yok");
     }
 
-    private static async Task HomeAsync(HttpContext c, HubCore hub, string path)
+    private static async Task HomeAsync(HttpContext c, HubCore hub, int port, string path)
     {
         switch (path)
         {
             case "/katilim": await JoinAsync(c, hub); return;
-            case "/indir": await DownloadAsync(c, hub); return;
+            case "/indir": await DownloadAsync(c, hub, port); return;
             case "/" or "/katil": if (await Web.FileAsync(c, "/katil.html")) return; break;
             case "/katil.js" or "/katil.css": if (await Web.FileAsync(c, path)) return; break;
             default: if (path.StartsWith("/assets/", StringComparison.Ordinal) && await Web.FileAsync(c, path)) return; break;
@@ -138,11 +138,11 @@ public static class HubServer
     private static int Port(int p) => p is > 1023 and < 65536 ? p : 0;
 
     /// <summary>İndirilen dosyanın adında merkezin adresi vardır; öteki bilgisayarda çift tıklamak yeter, ayar istemez.</summary>
-    private static async Task DownloadAsync(HttpContext c, HubCore hub)
+    private static async Task DownloadAsync(HttpContext c, HubCore hub, int port)
     {
         if (HubCore.AgentFile is not { } file) { await Web.TextAsync(c, 404, "Bu bilgisayardan program indirilemiyor. Tarayıcı sayfasıyla katılabilirsin."); return; }
         c.Response.ContentType = "application/octet-stream";
-        c.Response.Headers.ContentDisposition = $"attachment; filename=\"AgHaritasi-katil-{hub.LanAddress}-{c.Request.Host.Port}.exe\"";
+        c.Response.Headers.ContentDisposition = $"attachment; filename=\"AgHaritasi-katil-{hub.LanAddress}-{c.Request.Host.Port ?? port}.exe\"";
         await c.Response.SendFileAsync(file, c.RequestAborted);
     }
 }

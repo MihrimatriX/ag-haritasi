@@ -55,14 +55,16 @@ export function yerlestir(d: Durum, pencere: { en: number; boy: number }): Duzen
   const sirala = (ids: string[], gruplar: string[]) => [...ids].sort((a, b) =>
     gruplar.indexOf(sinifi(a)) - gruplar.indexOf(sinifi(b)) || +kutuMu(a) - +kutuMu(b) || +ben(b) - +ben(a) || ip(a) - ip(b))
 
-  function diz(ids: string[], a: Aralik): Dal {
+  function diz(ids: string[], a: Aralik, gorulen = new Set<string>()): Dal {
     const adim = a.iki ? a.yazi / 2 + 16 : a.yazi + 8
     const yerler: Dal['yerler'] = []
     let sag = 0, n = 0, son = 0
     for (const id of ids) {
+      if (gorulen.has(id)) continue
+      gorulen.add(id)
       if (kutuMu(id)) {
         const cocuklar = cocuk.get(id)
-        const alt = cocuklar && diz(sirala(cocuklar, [...YER, ...HAVA]), a)
+        const alt = cocuklar && diz(sirala(cocuklar, [...YER, ...HAVA]), a, gorulen)
         const en = Math.max(OLCU.kutuEn, alt?.en ?? 0)
         const x = (yerler.length ? sag + 24 : 0) + en / 2
         yerler.push({ id, x, sira: 0, alt })

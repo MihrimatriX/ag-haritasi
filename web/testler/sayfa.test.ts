@@ -14,7 +14,7 @@ test('tur bitince bütün ölçümler kayıttakiyle aynıdır', async () => {
   const o = new Oynatici(kayit, 1000), anlik: number[] = []
   o.dinle(() => { const c = o.bak().canli; if (c) anlik.push(c.mbps) })
   o.yolla({ do: 'hepsiniOlc' })
-  assert.equal(o.bak().durum.testsLeft, kayit.olcumler.length - 1)
+  assert.equal(o.bak().durum.testsLeft, kayit.olcumler.length)
   assert.ok(o.bak().durum.test)
   await bekle(() => !o.bak().durum.test)
   assert.deepEqual(sirali(o.bak().durum), sirali(kayit.durum))

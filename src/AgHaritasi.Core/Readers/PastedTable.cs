@@ -16,16 +16,16 @@ public static partial class PastedTable
     public static RouterTable Parse(string text, string source = "Yapıştırdığın modem listesi")
     {
         var lines = text.ReplaceLineEndings("\n").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToArray();
-        var anchors = Anchors(lines, Mac());
+        var anchors = Anchors(lines, Mac(), isMac: true);
         var byIp = anchors.Count == 0;
-        if (byIp) anchors = Anchors(lines, Ip());
+        if (byIp) anchors = Anchors(lines, Ip(), isMac: false);
         if (anchors.Count == 0) return new RouterTable(source, []);
 
         // Bir satırda birden çok cihaz varsa (tek satıra yapışmış tablo) satırı MAC'lerden böl.
         if (anchors.Select(a => a.Line).Distinct().Count() < anchors.Count)
         {
             lines = [.. lines.SelectMany(l => SplitByAnchor(l, byIp ? Ip() : Mac()))];
-            anchors = Anchors(lines, byIp ? Ip() : Mac());
+            anchors = Anchors(lines, byIp ? Ip() : Mac(), isMac: !byIp);
         }
 
         var medium = Offset(lines, anchors, l => MediumOf(l).Medium != Medium.Unknown);
@@ -43,12 +43,12 @@ public static partial class PastedTable
             }
             if (!byIp && At(ip) is { } i && Ip().Match(i) is { Success: true } im) row = row with { Ip = im.Value };
             if (At(signal) is { } s && Dbm().Match(s) is { Success: true } sm) row = row with { SignalDbm = int.Parse(sm.Groups[1].Value, CultureInfo.InvariantCulture) };
-            if (At(rate) is { } r && Rate().Match(r) is { Success: true } rm)
+            if (At(rate) is { } r && Rate().Match(r) is { Success: true } rm && TryNumber(rm.Groups[1].Value, out var rawFirst))
             {
                 var scale = rm.Groups[3].Value.StartsWith("g", StringComparison.OrdinalIgnoreCase) ? 1000 : 1;
-                var first = Number(rm.Groups[1].Value) * scale;
+                var first = rawFirst * scale;
                 // Sayfaların hangisini önce yazdığı değişir; tek değer varsa iki yöne de o yazılır, iki değer varsa yön belirsizdir ve büyüğü alınmaz.
-                if (rm.Groups[2].Success) first = Math.Min(first, Number(rm.Groups[2].Value) * scale);
+                if (rm.Groups[2].Success && TryNumber(rm.Groups[2].Value, out var rawSecond)) first = Math.Min(first, rawSecond * scale);
                 if (first > 0) row = row with { RateDown = first, RateUp = first };
             }
             if (rows.All(x => x.Mac != row.Mac || x.Ip != row.Ip)) rows.Add(row);
@@ -72,12 +72,13 @@ public static partial class PastedTable
 
     private readonly record struct Anchor(int Line, string Text);
 
-    private static List<Anchor> Anchors(string[] lines, Regex what)
+    private static List<Anchor> Anchors(string[] lines, Regex what, bool isMac)
     {
         var list = new List<Anchor>();
         for (var i = 0; i < lines.Length; i++)
             foreach (Match m in what.Matches(lines[i]))
-                if (m.Value is not ("00:00:00:00:00:00" or "FF:FF:FF:FF:FF:FF" or "0.0.0.0") && !m.Value.StartsWith("255.", StringComparison.Ordinal)) list.Add(new(i, m.Value));
+                if (isMac ? MacAddress.Normalize(m.Value) is not null : m.Value != "0.0.0.0" && !m.Value.StartsWith("255.", StringComparison.Ordinal))
+                    list.Add(new(i, m.Value));
         return list;
     }
 
@@ -112,11 +113,9 @@ public static partial class PastedTable
     internal static (Medium Medium, string? Band, string? Port) MediumOf(string text)
     {
         var rest = Mac().Replace(text, " ");
-        if (Band().Match(rest) is { Success: true } b)
-        {
-            var v = b.Value;
-            return (Medium.Wifi, v.StartsWith('2') ? "2.4" : v.StartsWith('6') ? "6" : "5", null);
-        }
+        // Önce açık "GHz" yazılı bant aranır; böylece "Galaxy-A54-5G" gibi cihaz adları 2,4 GHz ya da LAN bilgisini ezmez.
+        if (BandGhz().Match(rest) is { Success: true } bg) return (Medium.Wifi, BandValue(bg.Value), null);
+        if (BandShort().Match(rest) is { Success: true } bs) return (Medium.Wifi, BandValue(bs.Value), null);
         if (WifiWord().IsMatch(rest)) return (Medium.Wifi, null, null);
         if (WiredWord().Match(rest) is { Success: true } w)
         {
@@ -124,13 +123,16 @@ public static partial class PastedTable
             return (Medium.Wired, null, digits.Length > 0 ? "LAN " + digits : null);
         }
         return (Medium.Unknown, null, null);
+
+        static string BandValue(string v) => v.StartsWith('2') ? "2.4" : v.StartsWith('6') ? "6" : "5";
     }
 
-    private static double Number(string s) => double.Parse(s.Replace(',', '.'), CultureInfo.InvariantCulture);
+    private static bool TryNumber(string s, out double value) => double.TryParse(s.Replace(',', '.'), CultureInfo.InvariantCulture, out value);
 
     [GeneratedRegex(@"(?<![0-9A-F:-])(?:[0-9A-F]{2}[:-]){5}[0-9A-F]{2}(?![0-9A-F:-])", RegexOptions.IgnoreCase)] private static partial Regex Mac();
     [GeneratedRegex(@"(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])")] private static partial Regex Ip();
-    [GeneratedRegex(@"(?<![\d.,])(?:2[.,]4\s?G(?:Hz)?|5\s?G(?:Hz)?|6\s?GHz)(?![a-z0-9])", RegexOptions.IgnoreCase)] private static partial Regex Band();
+    [GeneratedRegex(@"(?<![\d.,])(?:2[.,]4|5|6)\s?GHz(?![a-z0-9])", RegexOptions.IgnoreCase)] private static partial Regex BandGhz();
+    [GeneratedRegex(@"(?<![a-z0-9._-])(?:2[.,]4\s?G|5\s?G|6\s?G)(?![a-z0-9])", RegexOptions.IgnoreCase)] private static partial Regex BandShort();
     [GeneratedRegex(@"\b(?:Wi-?Fi|WLAN\w*|SSID[\s-]?\d*|Kablosuz|Wireless|802\.11\w*)\b|-\d{2}\s?dBm", RegexOptions.IgnoreCase)] private static partial Regex WifiWord();
     [GeneratedRegex(@"\b(?:(?:LAN|ETH|GE|Port)[\s_-]?\d{0,2}|Ethernet|Kablolu|Kablo|Wired)\b", RegexOptions.IgnoreCase)] private static partial Regex WiredWord();
     [GeneratedRegex(@"(-\d{2,3})\s?dBm", RegexOptions.IgnoreCase)] private static partial Regex Dbm();

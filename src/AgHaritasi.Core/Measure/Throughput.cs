@@ -27,8 +27,9 @@ public sealed class FlowMeter(double warmupSeconds, double seconds, Action<doubl
         var last = Interlocked.Read(ref _lastLive);
         if (i > last + 1 && Interlocked.CompareExchange(ref _lastLive, i, last) == last)
         {
-            var from = Math.Max(0, i - 5);
-            live(Sum(from, i) * 8 / ((i - from) * Slice) / 1e6);
+            var to = Math.Min(i, _slices.Length);
+            var from = Math.Max(0, to - 5);
+            if (to > from) live(Sum(from, to) * 8 / ((to - from) * Slice) / 1e6);
         }
     }
 
@@ -37,8 +38,8 @@ public sealed class FlowMeter(double warmupSeconds, double seconds, Action<doubl
     public FlowResult? Result()
     {
         if (_start == 0) return null;
-        var first = (int)Math.Round(warmupSeconds / Slice);
-        var last = first + (int)Math.Round(seconds / Slice);
+        var first = Math.Clamp((int)Math.Round(warmupSeconds / Slice), 0, _slices.Length);
+        var last = Math.Clamp(first + (int)Math.Round(seconds / Slice), first, _slices.Length);
         // Bağlantı erken kapandıysa boş kuyruğu sayma.
         while (last > first + 5 && _slices[last - 1] == 0) last--;
         if (last - first < 5 || Sum(first, last) == 0) return null;
@@ -52,7 +53,9 @@ public sealed class FlowMeter(double warmupSeconds, double seconds, Action<doubl
     private double Sum(int a, int b)
     {
         long s = 0;
-        for (var i = a; i < b; i++) s += Interlocked.Read(ref _slices[i]);
+        var start = Math.Clamp(a, 0, _slices.Length);
+        var end = Math.Clamp(b, start, _slices.Length);
+        for (var i = start; i < end; i++) s += Interlocked.Read(ref _slices[i]);
         return s;
     }
 }
@@ -71,6 +74,7 @@ public sealed class SpeedServer : IAsyncDisposable
     {
         public readonly Socket?[] Sockets = new Socket?[streams];
         public int Count;
+        public bool Closed;
         public readonly TaskCompletionSource<Socket[]> Ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
@@ -90,7 +94,18 @@ public sealed class SpeedServer : IAsyncDisposable
         var p = _pending.GetOrAdd(token, _ => new Pending(streams));
         try { return await p.Ready.Task.WaitAsync(timeout, ct).ConfigureAwait(false); }
         catch (TimeoutException) { return null; }
-        finally { _pending.TryRemove(token, out _); if (!p.Ready.Task.IsCompletedSuccessfully) foreach (var s in p.Sockets) s?.Dispose(); }
+        finally
+        {
+            _pending.TryRemove(token, out _);
+            lock (p)
+            {
+                if (!p.Ready.Task.IsCompletedSuccessfully)
+                {
+                    p.Closed = true;
+                    foreach (var s in p.Sockets) s?.Dispose();
+                }
+            }
+        }
     }
 
     /// <summary>Karşı uç bağlanmadan önce anahtarı tanıt.</summary>
@@ -126,7 +141,7 @@ public sealed class SpeedServer : IAsyncDisposable
             { s.Dispose(); return; }
             lock (p)
             {
-                if (p.Sockets[index] is not null) { s.Dispose(); return; }
+                if (p.Closed || p.Sockets[index] is not null) { s.Dispose(); return; }
                 p.Sockets[index] = s;
                 if (++p.Count == p.Sockets.Length) p.Ready.TrySetResult(p.Sockets!);
             }

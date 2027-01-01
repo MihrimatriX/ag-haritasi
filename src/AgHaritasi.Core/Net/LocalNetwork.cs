@@ -92,7 +92,7 @@ public static class Ipv4
     }
 
     public static IPAddress FromUInt(uint v) => new([(byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v]);
-    public static uint Mask(int prefix) => prefix == 0 ? 0 : uint.MaxValue << (32 - prefix);
+    public static uint Mask(int prefix) => prefix <= 0 ? 0u : prefix >= 32 ? uint.MaxValue : uint.MaxValue << (32 - prefix);
 
     /// <summary>Yalnızca yerel ağ adresleri. Uygulama bunların dışına hiçbir ölçüm göndermez.</summary>
     public static bool IsPrivate(IPAddress a)

@@ -144,12 +144,18 @@ public static class TopologyBuilder
         }
     }
 
+    public static Device? MatchRow(ClientRow row, IReadOnlyList<Device> devices)
+    {
+        var mac = MacAddress.Normalize(row.Mac);
+        return devices.FirstOrDefault(d => mac is not null && d.Mac == mac && !d.Id.Contains('/'))
+            ?? devices.FirstOrDefault(d => row.Ip is not null && d.Ip == row.Ip);
+    }
+
     private static void FromTable(RouterTable table, IReadOnlyList<Device> devices, Device? gateway, Dictionary<string, Draft> drafts)
     {
         foreach (var row in table.Rows)
         {
-            var mac = MacAddress.Normalize(row.Mac);
-            var dev = devices.FirstOrDefault(d => mac is not null && d.Mac == mac && !d.Id.Contains('/')) ?? devices.FirstOrDefault(d => row.Ip is not null && d.Ip == row.Ip);
+            var dev = MatchRow(row, devices);
             if (dev is null || !drafts.TryGetValue(dev.Id, out var d)) continue;
             d.SetMedium(row.Medium, Certainty.Certain, row.Band);
             if (row.Medium != Medium.Unknown || row.ParentMac is not null)
@@ -201,8 +207,21 @@ public static class TopologyBuilder
 
     private static void FromUser(Draft d, ManualLink m, IReadOnlyList<Device> devices, Dictionary<string, ExtraNode> extras)
     {
-        if (m.ParentId is not null && (devices.Any(x => x.Id == m.ParentId) || extras.ContainsKey(m.ParentId))) d.SetParent(m.ParentId, Certainty.Manual);
+        var validParent = m.ParentId is not null && (devices.Any(x => x.Id == m.ParentId) || extras.ContainsKey(m.ParentId));
+        var changed = (validParent && m.ParentId != d.Parent)
+            || (m.Medium != Medium.Unknown && m.Medium != d.Medium)
+            || (m.Medium == Medium.Wifi && m.Band != d.Band);
+        if (validParent) d.SetParent(m.ParentId, Certainty.Manual);
         d.SetMedium(m.Medium, Certainty.Manual, m.Band);
+        if (m.Medium != Medium.Unknown) d.Band = m.Medium == Medium.Wifi ? m.Band : null;
+        if (changed)
+        {
+            d.Port = null;
+            d.Down = null;
+            d.Up = null;
+            d.Signal = null;
+            d.Ssid = null;
+        }
         d.Reasons.Clear();
         d.Reasons.Add("Bunu sen belirledin");
     }

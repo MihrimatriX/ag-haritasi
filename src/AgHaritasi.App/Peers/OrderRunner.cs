@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
@@ -137,6 +138,7 @@ public sealed class OrderRunner(SpeedServer tcp, Func<LocalNetwork?> network)
         Interlocked.Increment(ref gate.Open);
         Interlocked.CompareExchange(ref gate.Start, Stopwatch.GetTimestamp(), 0);
         gate.Opened.TrySetResult();
+        byte[]? rented = null;
         try
         {
             if (gate.Order.Send)
@@ -147,10 +149,11 @@ public sealed class OrderRunner(SpeedServer tcp, Func<LocalNetwork?> network)
             }
             else
             {
-                var buffer = new byte[256 * 1024];
+                rented = ArrayPool<byte>.Shared.Rent(256 * 1024);
+                var mem = rented.AsMemory(0, 256 * 1024);
                 while (ws.State == WebSocketState.Open && !gate.Meter.Expired)
                 {
-                    var r = await ws.ReceiveAsync(buffer.AsMemory(), cts.Token);
+                    var r = await ws.ReceiveAsync(mem, cts.Token);
                     if (r.MessageType == WebSocketMessageType.Close) break;
                     gate.Meter.Add(r.Count);
                 }
@@ -159,6 +162,10 @@ public sealed class OrderRunner(SpeedServer tcp, Func<LocalNetwork?> network)
             await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, bye.Token);
         }
         catch (Exception e) when (e is WebSocketException or OperationCanceledException or IOException) { }
-        finally { if (Interlocked.Decrement(ref gate.Open) == 0) gate.Finished.TrySetResult(); }
+        finally
+        {
+            if (rented is not null) ArrayPool<byte>.Shared.Return(rented);
+            if (Interlocked.Decrement(ref gate.Open) == 0) gate.Finished.TrySetResult();
+        }
     }
 }
