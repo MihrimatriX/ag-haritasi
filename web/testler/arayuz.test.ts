@@ -133,6 +133,15 @@ test('ölçüm sürerken kim ölçülüyor görünür ve durdurulur', async () =
   assert.equal($$('path.akis').length, 2)
   assert.deepEqual($$('path.akis').map(p => p.getAttribute('class')).sort(), ['akis cihaza', 'akis modeme'])
   await bas(dugme('Durdur')); assert.deepEqual(son(), { do: 'durdur' })
+  // İlk kez ölçülen (henüz kaydı olmayan) cihazda ve doğrudan modemle ölçülen katılımcıda da canlı hız haritada görünür.
+  await yolla({ state: { ...d, speeds: [], measurements: [], test, testsLeft: 1, testsDone: 0 } })
+  await yolla({ live: { ...test, mbps: 145.4 } })
+  assert.equal(dugum('Galaxy-S24').querySelector('.oynar').textContent, '145')
+  const modemId = d.devices.find((c: any) => c.isGateway).id, lapId = d.devices.find((c: any) => c.name === 'LAPTOP-7QK2').id
+  const modemTest = { fromId: lapId, toId: modemId, method: 'PingLoad', forward: true }
+  await yolla({ state: { ...d, speeds: [], measurements: [], test: modemTest, testsLeft: 1, testsDone: 0 } })
+  await yolla({ live: { ...modemTest, mbps: 285.1 } })
+  assert.equal(dugum('LAPTOP-7QK2').querySelector('.oynar').textContent, '285')
   await yolla({ state: d }); assert.ok(!$('.olcum'))
 })
 
@@ -193,11 +202,33 @@ test('modem okunamıyorsa bağlantısı bilinmeyen cihazlar teker teker sorulur'
   await tus(w.document.body, 'Escape')
 })
 
-test('ayarlar: otomatik ölçüm ve yineleme', async () => {
+test('ayarlar: tema seçimi, otomatik ölçüm ve yineleme', async () => {
   await bas($('[aria-label="Ayarlar"]'))
+  await bas(dugme('Koyu', '.temaSec'))
+  assert.equal($('meta[name="color-scheme"]').getAttribute('content'), 'dark')
+  await bas(dugme('Açık', '.temaSec'))
+  assert.equal($('meta[name="color-scheme"]').getAttribute('content'), 'light')
+  await bas(dugme('Sistem', '.temaSec'))
+  assert.equal($('meta[name="color-scheme"]').getAttribute('content'), 'light dark')
   await yaz($('.panel select'), '60'); assert.deepEqual(son(), { do: 'ayar', settings: { auto: true, repeatMinutes: 60 } })
   await bas($('.panel input[type=checkbox]')); assert.deepEqual(son(), { do: 'ayar', settings: { auto: false, repeatMinutes: 0 } })
   await tus($('.panel'), 'Escape')
+})
+
+test('tek ölçümde 0 / 0 yerine 1 / 1 görünür ve hız tablosunda modem sütunu canlı güncellenir', async () => {
+  const d = veri('modem'), testVeri = { fromId: '04:42:1A:7C:22:10', toId: '8C:79:F5:10:AA:21', method: 'PingLoad', forward: true }
+  await yolla({ state: { ...d, test: testVeri, testsLeft: 0, testsDone: 0 } })
+  assert.equal($('.olcum .ilerleme').textContent, '1 / 1')
+  await bas(dugme('Hız tablosu', '.sekmeler'))
+  await yolla({ live: { ...testVeri, mbps: 94.2 } })
+  const tv = $$('.hizTablosu tbody tr').find(r => r.querySelector('th').textContent === 'Salon TV')
+  assert.match(tv.querySelector('td button').textContent, /94 Mbps/)
+  assert.ok(tv.querySelector('td button').disabled)
+  await bas(tv.querySelector('th button'))
+  assert.ok($('.detay'))
+  await tus(w.document.body, 'Escape')
+  await bas(dugme('Harita', '.sekmeler'))
+  await yolla({ state: d })
 })
 
 test('ipucu, çevrimdışı cihaz, sorun ve kapanış ekranları', async () => {

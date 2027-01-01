@@ -3,6 +3,7 @@ import '../src/ui/stil.css'
 import { useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Ekran } from '../src/ui/App.tsx'
+import { temaUygula } from '../src/ui/tema.ts'
 import kayit from './ornek-ev.json'
 import { Oynatici, type Kayit } from './oynatici.ts'
 
@@ -12,6 +13,7 @@ function Ornek() {
   return <Ekran {...useSyncExternalStore(oynatici.dinle, oynatici.bak)} kopuk={false} yolla={oynatici.yolla} />
 }
 
+temaUygula()
 const kok = document.getElementById('kok')!
 createRoot(kok).render(<Ornek />)
 

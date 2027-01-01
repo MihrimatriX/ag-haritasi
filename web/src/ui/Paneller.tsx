@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle'
+import { CheckIcon } from '@phosphor-icons/react/dist/csr/Check'
+import { CopySimpleIcon } from '@phosphor-icons/react/dist/csr/CopySimple'
+import { DesktopIcon } from '@phosphor-icons/react/dist/csr/Desktop'
+import { EyeIcon } from '@phosphor-icons/react/dist/csr/Eye'
+import { EyeSlashIcon } from '@phosphor-icons/react/dist/csr/EyeSlash'
+import { MoonIcon } from '@phosphor-icons/react/dist/csr/Moon'
+import { SunIcon } from '@phosphor-icons/react/dist/csr/Sun'
 import { XIcon } from '@phosphor-icons/react/dist/csr/X'
 import { encode } from 'uqr'
 import { adi, once } from './bilgi.ts'
+import { useTema, type Tema } from './tema.ts'
 import type { Ayarlar, Durum, Komut, Yanit } from './tip.ts'
 
 export function Panel({ baslik, kapat, children }: { baslik: string; kapat: () => void; children: ReactNode }) {
@@ -70,6 +78,11 @@ function IzinAdimi({ durum, yolla, yanit }: { durum: Durum; yolla: (k: Komut) =>
 
 export function KatPaneli({ durum, yolla, yanit, kapat }: { durum: Durum; yolla: (k: Komut) => void; yanit: (Yanit & { no: number }) | null; kapat: () => void }) {
   const [kopya, setKopya] = useState(false)
+  useEffect(() => {
+    if (!kopya) return
+    const t = setTimeout(() => setKopya(false), 2400)
+    return () => clearTimeout(t)
+  }, [kopya])
   const url = durum.joinUrl
   const katilanlar = durum.peers.filter(p => p.kind !== 'Self').map(p => durum.devices.find(d => d.id === p.deviceId)).filter(d => d !== undefined)
   return (
@@ -79,12 +92,14 @@ export function KatPaneli({ durum, yolla, yanit, kapat }: { durum: Durum; yolla:
         <li>
           <h3>Sayfayı öteki cihazda aç</h3>
           <div className="kat">
-            <KareKod metin={url} boy={176} />
+            <div className="kareKodCerceve"><KareKod metin={url} boy={176} /></div>
             <div>
               <h4>Telefon, tablet, TV</h4>
               <p>Aynı Wi-Fi'dayken kodu kamerayla okut ya da adresi tarayıcıya yaz. Kurulum yok.</p>
               <p className="adres"><code>{url.replace('http://', '')}</code>
-                <button type="button" className="kucuk" onClick={() => { void navigator.clipboard?.writeText(url).then(() => setKopya(true)) }}>{kopya ? 'Kopyalandı' : 'Kopyala'}</button></p>
+                <button type="button" className="kucuk" onClick={() => { void navigator.clipboard?.writeText(url).then(() => setKopya(true)) }}>
+                  {kopya ? <><CheckIcon size={14} weight="bold" />Kopyalandı</> : <><CopySimpleIcon size={14} />Kopyala</>}
+                </button></p>
               <h4>Başka bir bilgisayar</h4>
               <p>{durum.hasAgentDownload
                 ? 'Aynı adresi orada aç ve sayfadaki programı indir. Tarayıcıdan da katılabilir ama program daha doğru ölçer. Program imzasız olduğu için Windows ilk açılışta uyarı gösterebilir.'
@@ -105,6 +120,7 @@ export function ModemPaneli({ durum, yolla, yanit, kapat }: { durum: Durum; yoll
   const r = durum.router
   const [ad, setAd] = useState(r.user ?? '')
   const [parola, setParola] = useState('')
+  const [goster, setGoster] = useState(false)
   const [sakla, setSakla] = useState(r.remembered)
   const [metin, setMetin] = useState('')
   const [baslangic] = useState(yanit?.no ?? 0)
@@ -115,13 +131,22 @@ export function ModemPaneli({ durum, yolla, yanit, kapat }: { durum: Durum; yoll
       <p>Hangi cihazın hangi girişte ya da hangi Wi-Fi bandında olduğunu kesin olarak yalnızca modem bilir. Okunan bilgi bu bilgisayarda kalır.</p>
       {r.source && <p className="tamam">{r.source}: {r.matched} cihaz eşleşti{r.readAt && `, ${once(r.readAt)}`}. <button type="button" className="bag" onClick={() => yolla({ do: 'tabloyuSil' })}>Okunanı sil</button></p>}
       {r.readerId ? (
-        <form className="giris" onSubmit={e => { e.preventDefault(); yolla({ do: 'modemOku', id: r.readerId, user: ad, password: parola, remember: sakla }); setParola('') }}>
+        <form className="giris kartForm" onSubmit={e => { e.preventDefault(); yolla({ do: 'modemOku', id: r.readerId, user: ad, password: parola, remember: sakla }); setParola(''); setGoster(false) }}>
           <h3>{r.readerName} bulundu</h3>
           {r.hint && <p className="soluk">{r.hint}</p>}
-          {r.need === 'UserAndPassword' && <label>Kullanıcı adı<input value={ad} onChange={e => setAd(e.target.value)} autoComplete="off" spellCheck={false} /></label>}
-          {r.need !== 'None' && <label>Parola<input type="password" value={parola} onChange={e => setParola(e.target.value)} autoComplete="off" /></label>}
+          {r.need === 'UserAndPassword' && <label>Kullanıcı adı<input name="user" value={ad} onChange={e => setAd(e.target.value)} autoComplete="off" spellCheck={false} /></label>}
+          {r.need !== 'None' && (
+            <label>Parola
+              <span className="parolaAlan">
+                <input name="password" type={goster ? 'text' : 'password'} value={parola} onChange={e => setParola(e.target.value)} autoComplete="off" />
+                <button type="button" className="simge parolaGoz" onClick={() => setGoster(v => !v)} aria-label={goster ? 'Parolayı gizle' : 'Parolayı göster'}>
+                  {goster ? <EyeSlashIcon size={17} /> : <EyeIcon size={17} />}
+                </button>
+              </span>
+            </label>
+          )}
           {r.need !== 'None' && (r.canRemember
-            ? <label className="onay"><input type="checkbox" checked={sakla} onChange={e => setSakla(e.target.checked)} />Her açılışta kendisi okusun. Parola Windows'un korumasıyla, yalnızca senin hesabında saklanır.</label>
+            ? <label className="onay"><input name="remember" type="checkbox" checked={sakla} onChange={e => setSakla(e.target.checked)} />Her açılışta kendisi okusun. Parola Windows'un korumasıyla, yalnızca senin hesabında saklanır.</label>
             : <p className="soluk">Parola saklanmaz; uygulama kapanınca unutulur.</p>)}
           <div className="dugmeler">
             <button type="submit" className="ana-dugme" disabled={r.busy || (r.need !== 'None' && !parola)}>{r.busy ? 'Okunuyor' : 'Oku'}</button>
@@ -129,10 +154,10 @@ export function ModemPaneli({ durum, yolla, yanit, kapat }: { durum: Durum; yoll
           </div>
         </form>
       ) : <p className="soluk">Bu modemin arayüzünü uygulama kendisi okuyamıyor. Aşağıdaki yol, bağlı cihazların adresini listeleyen her modemde kullanılabilir.</p>}
-      <form className="giris" onSubmit={e => { e.preventDefault(); yolla({ do: 'yapistir', text: metin }) }}>
+      <form className="giris kartForm" onSubmit={e => { e.preventDefault(); yolla({ do: 'yapistir', text: metin }) }}>
         <h3>{r.readerId ? 'Ya da listeyi yapıştır' : 'Listeyi yapıştır'}</h3>
         <p className="soluk">Modemin arayüzünü{modem && <> (<code>{modem.ip}</code>)</>} tarayıcıda aç, bağlı cihazların göründüğü sayfada tümünü seçip kopyala, buraya yapıştır. LAN ve Wi-Fi listeleri ayrı sayfalardaysa ikisini de arka arkaya yapıştır.</p>
-        <textarea rows={5} value={metin} onChange={e => setMetin(e.target.value)} aria-label="Modemin cihaz listesi" spellCheck={false} />
+        <textarea name="pasted" rows={5} value={metin} onChange={e => setMetin(e.target.value)} aria-label="Modemin cihaz listesi" spellCheck={false} />
         <div className="dugmeler"><button type="submit" className={r.readerId ? 'kucuk' : 'ana-dugme'} disabled={!metin.trim()}>Listeyi oku</button></div>
       </form>
       {sonuc && <p className={sonuc.ok ? 'tamam' : 'uyari'} role="status">{sonuc.message}</p>}
@@ -141,17 +166,33 @@ export function ModemPaneli({ durum, yolla, yanit, kapat }: { durum: Durum; yoll
 }
 
 const ARALIKLAR: [number, string][] = [[0, 'Yalnızca açılışta'], [30, '30 dakikada bir'], [60, 'Saatte bir'], [180, '3 saatte bir'], [720, '12 saatte bir']]
+const TEMALAR: { deger: Tema; ad: string; ikon: typeof DesktopIcon }[] = [
+  { deger: 'system', ad: 'Sistem', ikon: DesktopIcon },
+  { deger: 'light', ad: 'Açık', ikon: SunIcon },
+  { deger: 'dark', ad: 'Koyu', ikon: MoonIcon },
+]
 
 export function AyarPaneli({ durum, yolla, kapat }: { durum: Durum; yolla: (k: Komut) => void; kapat: () => void }) {
   const a = durum.settings
+  const [tema, setTema] = useTema()
   const yaz = (d: Partial<Ayarlar>) => yolla({ do: 'ayar', settings: { ...a, ...d } })
   return (
     <Panel baslik="Ayarlar" kapat={kapat}>
-      <label className="onay"><input type="checkbox" checked={a.auto} onChange={e => yaz({ auto: e.target.checked })} />Taramadan sonra hızları kendiliğinden ölç</label>
-      <p className="soluk">Ölçüm sırasında ağ kısa süre dolar; hangi iki cihazın ölçüldüğü üstte görünür ve istediğin an durdurabilirsin.</p>
-      <label>Uygulama açıkken yeniden ölç<select value={a.repeatMinutes} disabled={!a.auto} onChange={e => yaz({ repeatMinutes: +e.target.value })}>{ARALIKLAR.map(([d, m]) => <option key={d} value={d}>{m}</option>)}</select></label>
-      {durum.networks.length > 1 && <label>Haritası çıkarılan ağ<select value={durum.networkId ?? ''} onChange={e => yaz({ networkId: e.target.value })}>{durum.networks.map(n => <option key={n.id} value={n.id}>{n.name} ({n.cidr})</option>)}</select></label>}
-      <p className="soluk">Tarama yalnızca kendi ağında yapılır, sonuçlar bu bilgisayarda durur. Sürüm {durum.version}</p>
+      <div className="ayarGrup">
+        <span className="ayarEtiket" id="tema-etiket">Görünüm</span>
+        <div className="temaSec" role="radiogroup" aria-labelledby="tema-etiket">
+          {TEMALAR.map(({ deger, ad, ikon: Ikon }) => (
+            <button key={deger} type="button" role="radio" aria-checked={tema === deger} onClick={() => setTema(deger)}>
+              <Ikon size={16} weight={tema === deger ? 'fill' : 'regular'} aria-hidden />{ad}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className="onay"><input name="auto" type="checkbox" checked={a.auto} onChange={e => yaz({ auto: e.target.checked })} />Taramadan sonra hızları kendiliğinden ölç</label>
+      <p className="soluk">Ölçüm sırasında ağ kısa süre dolar; hangi iki cihazın ölçüldüğü altta görünür ve istediğin an durdurabilirsin.</p>
+      <label>Uygulama açıkken yeniden ölç<select name="repeatMinutes" value={a.repeatMinutes} disabled={!a.auto} onChange={e => yaz({ repeatMinutes: +e.target.value })}>{ARALIKLAR.map(([d, m]) => <option key={d} value={d}>{m}</option>)}</select></label>
+      {durum.networks.length > 1 && <label>Haritası çıkarılan ağ<select name="networkId" value={durum.networkId ?? ''} onChange={e => yaz({ networkId: e.target.value })}>{durum.networks.map(n => <option key={n.id} value={n.id}>{n.name} ({n.cidr})</option>)}</select></label>}
+      <p className="soluk surumNot">Tarama yalnızca kendi ağında yapılır, sonuçlar bu bilgisayarda durur. Sürüm {durum.version}</p>
     </Panel>
   )
 }

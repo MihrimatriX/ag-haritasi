@@ -52,9 +52,18 @@ export function Harita({ durum, canli, bakis, secili, sec, katil, sorulan, boyut
   // Kablo sayısı çok olan haritada önce sönük, sonra vurgulu hatlar çizilir; vurgulanan hep üstte kalır.
   const sirali = vurgu ? [...duzen.kablolar].sort((a, b) => +vurgu.has(a.id) - +vurgu.has(b.id)) : duzen.kablolar
 
+  const teker = (e: React.WheelEvent) => {
+    if (!e.ctrlKey && !e.metaKey) return
+    e.preventDefault()
+    const yeni = e.deltaY < 0
+      ? OLCEKLER.find(o => o > olcek + 0.01)
+      : OLCEKLER.findLast(o => o < olcek - 0.01)
+    if (yeni !== undefined) setElle(yeni)
+  }
+
   return (
     <div className="cerceve">
-      <div className="kap" ref={kap} {...surukle}>
+      <div className="kap" ref={kap} {...surukle} onWheel={teker}>
         <div className="olcekli" style={{ width: Math.floor(duzen.en * olcek), height: Math.floor(duzen.boy * olcek) }}>
           <div className="harita" style={{ width: duzen.en, height: duzen.boy, transform: olcek === 1 ? undefined : `scale(${olcek})` }}>
             <div className="yer" style={{ top: duzen.ufuk }} />
@@ -64,7 +73,7 @@ export function Harita({ durum, canli, bakis, secili, sec, katil, sorulan, boyut
             </div>
 
             <svg className="hatlar" width={duzen.en} height={duzen.boy} aria-hidden="true">
-              {sirali.map(k => <Hatci key={k.id} k={k} soluk={soluk(k.id)} akis={akis?.get(k.id)} uzat={uzama(duzen.dugumler.find(o => o.id === k.id))} />)}
+              {sirali.map(k => <Hatci key={k.id} k={k} soluk={soluk(k.id)} vurgulu={vurgu !== null && vurgu.has(k.id)} akis={akis?.get(k.id)} uzat={uzama(duzen.dugumler.find(o => o.id === k.id))} />)}
             </svg>
 
             <button type="button" className={`modem${modem && secili === modem.id ? ' secili' : ''}`} disabled={!modem}
@@ -93,8 +102,9 @@ export function Harita({ durum, canli, bakis, secili, sec, katil, sorulan, boyut
       </div>
       <div className={`yakinlik${bosKose(duzen, olcek, pencere)}`} role="group" aria-label="Yakınlaştırma">
         {elle !== null && <button type="button" className="kucuk" onClick={() => setElle(null)}>Sığdır</button>}
-        <button type="button" className="simge" aria-label="Uzaklaştır" title="Uzaklaştır" disabled={olcek <= OLCEKLER[0]!} onClick={() => setElle(OLCEKLER.findLast(o => o < olcek - 0.01) ?? null)}><MinusIcon size={16} weight="bold" /></button>
-        <button type="button" className="simge" aria-label="Yakınlaştır" title="Yakınlaştır" disabled={olcek >= OLCEKLER.at(-1)!} onClick={() => setElle(OLCEKLER.find(o => o > olcek + 0.01) ?? null)}><PlusIcon size={16} weight="bold" /></button>
+        <button type="button" className="simge" aria-label="Uzaklaştır" title="Uzaklaştır" disabled={olcek <= OLCEKLER[0]!} onClick={() => setElle(OLCEKLER.findLast(o => o < olcek - 0.01) ?? null)}><MinusIcon size={15} weight="bold" /></button>
+        <span className="yakinYuzde" aria-hidden="true">{Math.round(olcek * 100)}%</span>
+        <button type="button" className="simge" aria-label="Yakınlaştır" title="Yakınlaştır" disabled={olcek >= OLCEKLER.at(-1)!} onClick={() => setElle(OLCEKLER.find(o => o > olcek + 0.01) ?? null)}><PlusIcon size={15} weight="bold" /></button>
       </div>
     </div>
   )
@@ -118,7 +128,7 @@ function olcekle(durum: Durum, p: { en: number; boy: number }, elle: number | nu
 function bosKose(d: Duzen, o: number, p: { en: number; boy: number }): string {
   const kaymaz = d.en * o <= p.en + 1 && d.boy * o <= p.boy + 1
   const dolu = (sol: boolean, ust: boolean) => d.dugumler.some(c =>
-    (sol ? (c.x - c.en / 2) * o < 108 : (c.x + c.en / 2) * o > p.en - 108) && (ust ? c.y * o < 50 : (c.y + c.boy) * o > p.boy - 50))
+    (sol ? (c.x - c.en / 2) * o < 140 : (c.x + c.en / 2) * o > p.en - 140) && (ust ? c.y * o < 54 : (c.y + c.boy) * o > p.boy - 54))
   const [sol, ust] = ([[false, false], [true, false], [false, true], [true, true]] as const).find(([s, u]) => kaymaz && !dolu(s, u)) ?? [false, false]
   return `${sol ? ' solda' : ''}${ust ? ' ustte' : ''}`
 }
@@ -164,16 +174,16 @@ function useBoyut(kap: React.RefObject<HTMLDivElement | null>, verilen?: { en: n
 const uzama = (o: Dugum | undefined) => o && !o.kutu && o.yon > 0 && o.cihaz ? OLCU.uc + tepesi(turu(o.cihaz), adi(o.cihaz)) : 0
 
 /** Kablo kılıflı ve fişli, Wi-Fi havada yayılan bir ışın; kalınlık ikisinde de ölçülen hızdır. */
-function Hatci({ k, soluk, akis, uzat }: { k: Kablo; soluk: boolean; akis: boolean | undefined; uzat: number }) {
+function Hatci({ k, soluk, vurgulu, akis, uzat }: { k: Kablo; soluk: boolean; vurgulu: boolean; akis: boolean | undefined; uzat: number }) {
   const w = k.kalinlik, d = uzat ? `${k.d}v${uzat.toFixed(1)}` : k.d, uc = k.ucY + k.yon * uzat
   const hava = !k.kablolu && k.sinif !== 'belirsiz'
   const kesik = k.tahmin ? `${Math.max(7, w * 1.4)} ${Math.max(4, w * 0.8)}` : undefined
   return (
-    <g className={`hat ${k.sinif}${soluk ? ' soluk' : ''}`}>
-      {hava ? <path className="hale" d={d} strokeWidth={w + 12} /> : <path className="golgesi" d={d} strokeWidth={w + 1} strokeDasharray={kesik} />}
+    <g className={`hat ${k.sinif}${soluk ? ' soluk' : ''}${vurgulu ? ' vurgulu' : ''}`}>
+      {hava ? <path className="hale" d={d} strokeWidth={w + 13} /> : <path className="golgesi" d={d} strokeWidth={w + 1.5} strokeDasharray={kesik} />}
       <path className="ozu" d={d} strokeWidth={w} strokeDasharray={kesik} />
-      {k.kablolu && !k.tahmin && w >= 4 && <path className="kilif" d={d} strokeWidth={Math.max(1.2, w * 0.22)} />}
-      {akis !== undefined && <path className={`akis ${akis ? 'modeme' : 'cihaza'}`} d={d} strokeWidth={Math.max(2, w * 0.4)} />}
+      {!k.tahmin && w >= 4 && <path className={k.kablolu ? 'kilif' : 'isikHat'} d={d} strokeWidth={Math.max(1.2, w * 0.22)} />}
+      {akis !== undefined && <path className={`akis ${akis ? 'modeme' : 'cihaza'}`} d={d} strokeWidth={Math.max(2.2, w * 0.42)} />}
       {k.kutuya ? null : k.kablolu
         ? <g className="fis"><rect x={k.ucX - w / 2 - 2} y={uc - 13} width={w + 4} height={7} rx={2} className="koruk" /><rect x={k.ucX - 7} y={uc - 8} width={14} height={9} rx={1.5} className="uc" /></g>
         : <g className={hava ? 'alici' : undefined}><circle className="uc" cx={k.ucX} cy={uc} r={w / 2 + 3} />{hava && <circle className="goz" cx={k.ucX} cy={uc} r={Math.max(1.6, w / 5)} />}</g>}
@@ -194,9 +204,11 @@ function Cihazi({ o, durum, bakis, canli, sec, katil }: { o: Dugum; durum: Durum
   const oran = o.hat?.linkRateDown
   const nerede = ortamAdi(o.hat?.medium ?? 'Unknown', o.hat?.band)
   const ipucu = [adi(c), [c.ip, modeli(c)].filter(Boolean).join(' · '), nerede, oran ? `Bildirilen bağlantı hızı ${oranYaz(oran)}` : null].filter(Boolean).join('\n')
+  const anlik = canliHiz(canli, c.id, bakis ? [bakis] : [durum.devices.find(x => x.isSelf)?.id, durum.devices.find(x => x.isGateway)?.id])
   const sayi = bakis === c.id ? <span className="durumu">Buradan bakılıyor</span>
-    : h?.olcum?.error ? <span className="durumu" title={h.olcum.error}>Ölçülemedi</span>
-    : h && (h.inen !== undefined || h.cikan !== undefined) ? <Hizi h={h} birim canli={canliHiz(canli, c.id, bakis ?? durum.devices.find(x => x.isSelf)?.id)} />
+    : anlik ? <Hizi h={h ?? { inenKesin: false, cikanKesin: false }} birim canli={anlik} />
+    : h?.olcum?.error ? <span className="durumu hataMetin" title={h.olcum.error}>Ölçülemedi</span>
+    : h && (h.inen !== undefined || h.cikan !== undefined) ? <Hizi h={h} birim />
     : n.katilir ? null
     : <span className="durumu">{n.metin}</span>
   return (
@@ -211,9 +223,11 @@ function Cihazi({ o, durum, bakis, canli, sec, katil }: { o: Dugum; durum: Durum
 }
 
 /** Şu an ölçülen akışın bu cihazdaki yönü: 'inen' cihaza doğru. */
-function canliHiz(canli: Canli | null, id: string, karsi: string | undefined): { yon: 'inen' | 'cikan'; mbps: number } | null {
+function canliHiz(canli: Canli | null, id: string, karsi: (string | undefined)[]): { yon: 'inen' | 'cikan'; mbps: number } | null {
   // Sayı yalnızca cihazda gösterilen hızı ölçen akışta canlanır; aynı anda öteki uçtaki cihaz oynamaz.
-  if (!canli || !((canli.fromId === id && canli.toId === karsi) || (canli.toId === id && canli.fromId === karsi))) return null
+  if (!canli) return null
+  const diger = canli.fromId === id ? canli.toId : canli.toId === id ? canli.fromId : null
+  if (!diger || !karsi.includes(diger)) return null
   return { yon: (canli.toId === id) === canli.forward ? 'inen' : 'cikan', mbps: canli.mbps }
 }
 
